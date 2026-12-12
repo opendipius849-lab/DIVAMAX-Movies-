@@ -10,7 +10,6 @@ from flask_login import (
     login_required, current_user
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import event
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-before-deploying")
@@ -19,6 +18,13 @@ if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
 elif database_url.startswith("postgresql://"):
     database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+# Keep DIVAMAX tables isolated from other apps sharing this PostgreSQL database.
+# PostgreSQL search_path sends unqualified table names to the dedicated schema.
+is_postgres = database_url.startswith("postgresql+")
+if is_postgres:
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "connect_args": {"options": "-csearch_path=divamax,public"}
+    }
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -302,20 +308,13 @@ def delete_movie(movie_id):
     return redirect(url_for("admin"))
 
 
-# Keep DIVAMAX tables isolated from other apps sharing this PostgreSQL database.
-# The connection search_path applies only to DIVAMAX connections, not WorldPredict.
-if database_url.startswith(("postgresql://", "postgresql+psycopg://")):
-    @event.listens_for(db.engine, "connect")
-    def set_divamax_schema(dbapi_connection, connection_record):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("CREATE SCHEMA IF NOT EXISTS divamax")
-        cursor.execute("SET search_path TO divamax, public")
-        dbapi_connection.commit()
-        cursor.close()
-
-
 def initialize_app():
     with app.app_context():
+        if is_postgres:
+            # Create the isolated schema before SQLAlchemy creates its tables.
+            with db.engine.connect() as connection:
+                connection.exec_driver_sql("CREATE SCHEMA IF NOT EXISTS divamax")
+                connection.commit()
         db.create_all()
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "")
