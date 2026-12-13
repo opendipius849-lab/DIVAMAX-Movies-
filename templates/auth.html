@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create account' if mode == 'register' else 'Sign in' }} — DIVAMAX{% endblock %}
+{% block content %}
+<section class="auth-wrap"><div class="auth-card"><span class="eyebrow">YOUR MOVIE WORLD</span><h1>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h1><p>{{ 'Join DIVAMAX and start building your watchlist.' if mode == 'register' else 'Sign in to continue your movie journey.' }}</p>
+<form method="post" class="form-stack">
+  {% if mode == 'register' %}<label>Username<input name="username" minlength="3" required autocomplete="username" placeholder="Choose a username"></label><label>Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
+  {% else %}<label>Username or email<input name="identity" required autocomplete="username" placeholder="Your username or email"></label>{% endif %}
+  <label>Password<input type="password" name="password" minlength="{{ 8 if mode == 'register' else 1 }}" required autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" placeholder="Enter password"></label>
+  <button class="btn btn-gold btn-full">{{ 'Create account' if mode == 'register' else 'Sign in' }}</button>
+</form>
+<p class="auth-switch">{% if mode == 'register' %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>{% else %}New to DIVAMAX? <a href="{{ url_for('register') }}">Create account</a>{% endif %}</p>
+</div></section>
+{% endblock %}

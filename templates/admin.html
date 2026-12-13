@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — DIVAMAX{% endblock %}
+{% block content %}
+<section class="page-head admin-head"><div><span class="eyebrow">CONTROL CENTRE</span><h1>Admin dashboard</h1><p>Manage your DIVAMAX movie catalogue.</p></div><a class="btn btn-gold" href="{{ url_for('new_movie') }}">＋ Add movie</a></section>
+<section class="section"><div class="admin-stats"><div><strong>{{ movies|length }}</strong><span>Movies in catalogue</span></div><div><strong>LIVE</strong><span>Website status</span></div></div>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Movie</th><th>Genre</th><th>Year</th><th>Stream</th><th>Actions</th></tr></thead><tbody>
+{% for movie in movies %}<tr><td><b>{{ movie.title }}</b></td><td>{{ movie.genre }}</td><td>{{ movie.year or '—' }}</td><td><span class="status {{ 'ready' if movie.video_url else 'pending' }}">{{ 'Added' if movie.video_url else 'Pending' }}</span></td><td class="table-actions"><a href="{{ url_for('edit_movie', movie_id=movie.id) }}">Edit</a><form method="post" action="{{ url_for('delete_movie', movie_id=movie.id) }}" data-confirm="Delete this movie?"><button class="danger-link">Delete</button></form></td></tr>{% else %}<tr><td colspan="5">No movies yet. Add your first movie.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

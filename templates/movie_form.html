@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if movie else 'Add' }} Movie — DIVAMAX{% endblock %}
+{% block content %}
+<section class="form-page"><a class="back-link" href="{{ url_for('admin') }}">← Admin dashboard</a><div class="form-panel"><span class="eyebrow">CATALOGUE MANAGEMENT</span><h1>{{ 'Edit movie' if movie else 'Add a movie' }}</h1>
+<form method="post" class="form-stack">
+<label>Movie title *<input name="title" required value="{{ movie.title if movie else '' }}" placeholder="Enter movie title"></label>
+<label>Description<textarea name="description" rows="5" placeholder="Write a short movie description">{{ movie.description if movie else '' }}</textarea></label>
+<div class="form-row"><label>Genre<select name="genre">{% for genre in genres %}<option {% if movie and movie.genre == genre %}selected{% elif not movie and genre == 'Drama' %}selected{% endif %}>{{ genre }}</option>{% endfor %}</select></label><label>Release year<input type="number" name="year" min="1888" max="2100" value="{{ movie.year if movie and movie.year else '' }}" placeholder="2026"></label><label>Rating<input name="rating" value="{{ movie.rating if movie else 'NR' }}" placeholder="PG-13"></label></div>
+<label>Poster image URL<input type="url" name="poster_url" value="{{ movie.poster_url if movie else '' }}" placeholder="https://..."></label>
+<label>Backdrop image URL<input type="url" name="backdrop_url" value="{{ movie.backdrop_url if movie else '' }}" placeholder="https://..."></label>
+<label>Trailer URL<input type="url" name="trailer_url" value="{{ movie.trailer_url if movie else '' }}" placeholder="https://..."></label>
+<label>Licensed video stream URL<input type="url" name="video_url" value="{{ movie.video_url if movie else '' }}" placeholder="https://.../movie.mp4"><small class="field-help">Use a direct browser-playable URL for content you own or are licensed to stream.</small></label>
+<label class="check-label"><input type="checkbox" name="featured" {% if movie and movie.featured %}checked{% endif %}> Feature this movie on the homepage</label>
+<button class="btn btn-gold btn-full">Save movie</button>
+</form></div></section>
+{% endblock %}
