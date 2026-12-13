@@ -1,7 +1,0 @@
-<article class="movie-card">
-  <a class="poster" href="{{ url_for('movie_detail', movie_id=movie.id) }}">
-    {% if movie.poster_url %}<img src="{{ movie.poster_url }}" alt="{{ movie.title }} poster" loading="lazy">{% else %}<div class="poster-placeholder"><span>DIVAMAX</span><b>{{ movie.title }}</b></div>{% endif %}
-    {% if movie.featured %}<span class="poster-tag">FEATURED</span>{% endif %}
-  </a>
-  <div class="movie-card-info"><a href="{{ url_for('movie_detail', movie_id=movie.id) }}" class="movie-title">{{ movie.title }}</a><div class="card-meta">{{ movie.year or 'New' }} <span>•</span> {{ movie.genre }}</div></div>
-</article>
