@@ -1,7 +1,12 @@
 import os
 from datetime import datetime
 from functools import wraps
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
+import json
+import time
+import re
 
 from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_sqlalchemy import SQLAlchemy
@@ -306,6 +311,171 @@ def delete_movie(movie_id):
     db.session.commit()
     flash("Movie deleted.", "success")
     return redirect(url_for("admin"))
+
+
+# ---------------------------------------------------------------------------
+# FREE MOVIES: Internet Archive catalogue
+# Uses the public, unauthenticated Internet Archive Search + Metadata APIs.
+# We only surface items with an explicit public-domain or permissive CC licence.
+# Full playback remains hosted by Internet Archive's own embedded player.
+# ---------------------------------------------------------------------------
+_ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
+_ARCHIVE_METADATA_URL = "https://archive.org/metadata/{}"
+_ARCHIVE_CACHE = {}
+_ARCHIVE_CACHE_SECONDS = 300
+
+
+def archive_request(url, timeout=12):
+    req = Request(url, headers={"User-Agent": "DIVAMAX-Movies/1.0 (movie discovery site)"})
+    with urlopen(req, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8", errors="replace"))
+
+
+def archive_cache_get(key):
+    cached = _ARCHIVE_CACHE.get(key)
+    if cached and time.time() - cached[0] < _ARCHIVE_CACHE_SECONDS:
+        return cached[1]
+    return None
+
+
+def archive_cache_set(key, value):
+    _ARCHIVE_CACHE[key] = (time.time(), value)
+
+
+def permitted_archive_license(value):
+    licence = (value or "").strip().lower()
+    if not licence:
+        return False
+    if "creativecommons.org/publicdomain/" in licence:
+        return True
+    if "creativecommons.org/licenses/by/" in licence:
+        return True
+    if "creativecommons.org/licenses/by-sa/" in licence:
+        return True
+    return False
+
+
+def archive_search_movies(search_term="", page=1):
+    search_term = (search_term or "").strip()[:90]
+    try:
+        page = max(1, min(int(page), 100))
+    except (TypeError, ValueError):
+        page = 1
+
+    cache_key = (search_term.lower(), page)
+    cached = archive_cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    query = "mediatype:movies AND licenseurl:*"
+    if search_term:
+        phrase = search_term.replace("\\", " ").replace('"', " ").strip()
+        if phrase:
+            query += ' AND title:"' + phrase + '"'
+
+    params = {
+        "q": query,
+        "fl[]": ["identifier", "title", "year", "licenseurl", "description", "creator"],
+        "rows": 60,
+        "page": page,
+        "output": "json",
+    }
+    url = _ARCHIVE_SEARCH_URL + "?" + urlencode(params, doseq=True)
+    data = archive_request(url)
+    docs = data.get("response", {}).get("docs", [])
+    movies_found = []
+    for item in docs:
+        identifier = str(item.get("identifier", "")).strip()
+        licence = item.get("licenseurl", "")
+        if isinstance(licence, list):
+            licence = licence[0] if licence else ""
+        if not identifier or not permitted_archive_license(licence):
+            continue
+        title = item.get("title") or identifier.replace("_", " ").replace("-", " ")
+        year = item.get("year") or ""
+        if isinstance(year, list):
+            year = year[0] if year else ""
+        description = item.get("description") or ""
+        if isinstance(description, list):
+            description = " ".join(str(x) for x in description[:2])
+        creator = item.get("creator") or ""
+        if isinstance(creator, list):
+            creator = ", ".join(str(x) for x in creator[:2])
+        movies_found.append({
+            "identifier": identifier,
+            "title": str(title)[:180],
+            "year": str(year)[:12],
+            "description": str(description)[:700],
+            "creator": str(creator)[:160],
+            "licenseurl": str(licence),
+            "poster_url": "https://archive.org/services/img/" + identifier,
+            "archive_url": "https://archive.org/details/" + identifier,
+        })
+        if len(movies_found) >= 24:
+            break
+
+    result = {"movies": movies_found, "page": page, "has_next": len(docs) >= 60}
+    archive_cache_set(cache_key, result)
+    return result
+
+
+@app.route("/free-movies")
+def free_movies():
+    search_term = request.args.get("q", "").strip()[:90]
+    page = request.args.get("page", 1)
+    error = None
+    try:
+        result = archive_search_movies(search_term, page)
+    except (URLError, HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
+        result = {"movies": [], "page": 1, "has_next": False}
+        error = "The free movie catalogue is temporarily unavailable. Please try again shortly."
+    return render_template(
+        "free_movies.html",
+        movies=result["movies"],
+        q=search_term,
+        page=result["page"],
+        has_next=result["has_next"],
+        error=error,
+    )
+
+
+@app.route("/free-movies/<string:identifier>")
+def free_movie_detail(identifier):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,100}", identifier):
+        abort(404)
+    cache_key = ("detail", identifier)
+    item = archive_cache_get(cache_key)
+    if item is None:
+        try:
+            payload = archive_request(_ARCHIVE_METADATA_URL.format(identifier))
+            metadata = payload.get("metadata", {})
+            licence = metadata.get("licenseurl", "")
+            if isinstance(licence, list):
+                licence = licence[0] if licence else ""
+            if not permitted_archive_license(licence):
+                abort(404)
+            title = metadata.get("title") or identifier.replace("_", " ").replace("-", " ")
+            year = metadata.get("year") or metadata.get("date") or ""
+            description = metadata.get("description") or "No description was supplied for this film."
+            rights = metadata.get("rights") or "See the licence and rights statement on the original Archive item."
+            creator = metadata.get("creator") or metadata.get("director") or ""
+            item = {
+                "identifier": identifier,
+                "title": str(title)[:180],
+                "year": str(year)[:30],
+                "description": str(description)[:2500],
+                "rights": str(rights)[:1200],
+                "creator": str(creator)[:200],
+                "licenseurl": str(licence),
+                "poster_url": "https://archive.org/services/img/" + identifier,
+                "archive_url": "https://archive.org/details/" + identifier,
+                "embed_url": "https://archive.org/embed/" + identifier,
+            }
+            archive_cache_set(cache_key, item)
+        except (URLError, HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
+            flash("We could not load this film from the free archive. Please try again.", "warning")
+            return redirect(url_for("free_movies"))
+    return render_template("free_movie.html", movie=item)
 
 
 def initialize_app():
