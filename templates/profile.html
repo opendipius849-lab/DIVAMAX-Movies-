@@ -1,9 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Your Profile — DIVAMAX{% endblock %}
-{% block content %}
-<section class="page-head"><span class="eyebrow">YOUR ACCOUNT</span><h1>Hello, {{ current_user.username }}</h1><p>{{ current_user.email }} · Member since {{ current_user.joined_at.strftime('%B %Y') }}</p></section>
-<section class="section"><div class="section-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue watching</h2></div></div>
-{% set resumable = progress|selectattr('seconds', 'gt', 0)|list %}
-{% if resumable %}<div class="resume-list">{% for item in resumable %}<a class="resume-item" href="{{ url_for('movie_detail', movie_id=item.movie_id) }}"><span class="resume-icon">▶</span><span><b>{{ item.movie.title }}</b><small>Last watched {{ item.updated_at.strftime('%d %b %Y') }}</small></span><span class="resume-arrow">→</span></a>{% endfor %}</div>{% else %}<div class="empty-state"><p>Your viewing progress will appear here after you start watching a movie.</p></div>{% endif %}
-</section>
-{% endblock %}
