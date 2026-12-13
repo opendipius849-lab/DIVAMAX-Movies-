@@ -10,7 +10,6 @@ import re
 
 from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import inspect
 from flask_login import (
     LoginManager, UserMixin, login_user, logout_user,
     login_required, current_user
@@ -24,13 +23,6 @@ if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
 elif database_url.startswith("postgresql://"):
     database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
-# Keep DIVAMAX tables isolated from other apps sharing this PostgreSQL database.
-# PostgreSQL search_path sends unqualified table names to the dedicated schema.
-is_postgres = database_url.startswith("postgresql+")
-if is_postgres:
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-        "connect_args": {"options": "-csearch_path=divamax,public"}
-    }
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -543,24 +535,6 @@ def free_movie_detail(identifier):
 
 def initialize_app():
     with app.app_context():
-        if is_postgres:
-            # Keep existing DIVAMAX data while moving its tables into the app schema.
-            with db.engine.begin() as connection:
-                connection.exec_driver_sql("CREATE SCHEMA IF NOT EXISTS divamax")
-                inspector = inspect(connection)
-                schema_tables = set(inspector.get_table_names(schema="divamax"))
-                public_tables = set(inspector.get_table_names(schema="public"))
-                for table in db.metadata.sorted_tables:
-                    if table.name in schema_tables and table.name in public_tables:
-                        raise RuntimeError(
-                            f"Both public and divamax schemas contain {table.name!r}; "
-                            "resolve the duplicate before starting DIVAMAX."
-                        )
-                    if table.name in public_tables:
-                        quoted_table = connection.dialect.identifier_preparer.quote(table.name)
-                        connection.exec_driver_sql(
-                            f"ALTER TABLE public.{quoted_table} SET SCHEMA divamax"
-                        )
         db.create_all()
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "")

@@ -9,7 +9,7 @@ WHAT IS INCLUDED
 
 IMPORTANT: PRESERVE YOUR LIVE DATABASE
 1. This update uses the existing PostgreSQL DATABASE_URL from your current Render service.
-2. It creates/uses only the dedicated PostgreSQL schema named `divamax`. On first startup, existing DIVAMAX tables in `public` are moved into `divamax` without dropping or recreating them. If a table exists in both schemas, startup stops with an explicit error rather than hiding either copy.
+2. The app uses the existing PostgreSQL `DATABASE_URL` and its current tables. This update does not move, drop, or recreate tables or databases.
 3. Do NOT delete your Render database, change DATABASE_URL, or create a new database.
 4. Upload these files to the SAME GitHub repository and keep the existing Render service. Do not create a new Render Blueprint/database.
 5. Keep your existing SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD and DATABASE_URL values in Render.
