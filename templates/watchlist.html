@@ -1,6 +1,0 @@
-{% extends "base.html" %}
-{% block title %}My Watchlist — DIVAMAX{% endblock %}
-{% block content %}
-<section class="page-head"><span class="eyebrow">YOUR PERSONAL COLLECTION</span><h1>My watchlist</h1><p>Movies you want to watch next.</p></section>
-<section class="section">{% if items %}<div class="movie-grid">{% for item in items %}{% set movie = item.movie %}{% include "_movie_card.html" %}{% endfor %}</div>{% else %}<div class="empty-state"><h3>Your list is waiting</h3><p>Save movies from their detail pages and they will appear here.</p><a class="btn btn-gold" href="{{ url_for('movies') }}">Browse movies</a></div>{% endif %}</section>
-{% endblock %}
