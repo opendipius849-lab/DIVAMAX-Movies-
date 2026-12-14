@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Settings — DIVAMAX{% endblock %}
+{% block content %}
+<section class="page-head settings-head">
+  <span class="eyebrow">YOUR EXPERIENCE</span>
+  <h1>Web <span class="gold">Settings</span></h1>
+  <p>Customize the look of DIVAMAX. Your choices are saved to your account.</p>
+</section>
+<section class="settings-page">
+  <div class="settings-panel">
+    <div class="settings-title"><div><span class="eyebrow">PERSONALIZATION</span><h2>Customize website theme</h2></div><span class="settings-symbol">✦</span></div>
+    <form method="post" class="form-stack settings-form">
+      <label>Website appearance
+        <select name="theme">
+          <option value="dark" {{ 'selected' if preference.theme == 'dark' else '' }}>Dark — classic DIVAMAX</option>
+          <option value="oled" {{ 'selected' if preference.theme == 'oled' else '' }}>OLED — pure black</option>
+          <option value="light" {{ 'selected' if preference.theme == 'light' else '' }}>Light — bright interface</option>
+        </select>
+      </label>
+      <div class="settings-field">
+        <span class="settings-label">Accent colour</span>
+        <div class="accent-options">
+          {% for value, label, colour in [('gold','Gold','#d8b45a'),('red','Red','#e34b55'),('blue','Blue','#4d9de0'),('purple','Purple','#a879e8'),('green','Green','#43b581')] %}
+          <label class="accent-choice"><input type="radio" name="accent" value="{{ value }}" {{ 'checked' if preference.accent == value else '' }}><span class="accent-swatch" style="--swatch:{{ colour }}"></span><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+      <label>Card and button corners
+        <select name="corners">
+          <option value="soft" {{ 'selected' if preference.corners == 'soft' else '' }}>Soft rounded corners</option>
+          <option value="sharp" {{ 'selected' if preference.corners == 'sharp' else '' }}>Sharp classic corners</option>
+        </select>
+      </label>
+      <div class="settings-preview"><span class="eyebrow">PREVIEW</span><div class="preview-card"><div class="preview-poster">D</div><div><b>DIVAMAX Movies</b><small>Your theme preview updates after saving.</small><span class="preview-pill">YOUR STYLE</span></div></div></div>
+      <button class="btn btn-gold btn-full" type="submit">Save appearance settings</button>
+    </form>
+  </div>
+  <p class="settings-footnote">These settings only change the appearance of your account. They do not affect movie data, subscriptions, or other users.</p>
+</section>
+{% endblock %}
