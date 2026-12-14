@@ -83,3 +83,23 @@
 .tmdb-result{background:#17150f;color:var(--text);border:1px solid var(--line);padding:8px;display:grid;gap:7px;text-align:left;cursor:pointer;font-size:11px}
 .tmdb-result img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#080808}
 .tmdb-result:hover{border-color:var(--gold)}
+
+
+/* Account appearance settings */
+.settings-page{padding:35px 18px 65px;max-width:900px;margin:auto}.settings-panel{padding:clamp(20px,4vw,38px);border:1px solid var(--line);background:var(--panel);box-shadow:0 18px 55px #0005}.settings-title{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}.settings-title h2{font:800 24px Manrope,sans-serif;margin:8px 0 0}.settings-symbol{font-size:28px;color:var(--gold)}.settings-form{max-width:none;margin:0}.settings-form select{background:var(--panel2);border-color:var(--line)}.settings-field{display:grid;gap:12px}.settings-label{font-size:12px;color:#d8d0bd}.accent-options{display:flex;flex-wrap:wrap;gap:10px}.accent-choice{display:flex!important;align-items:center!important;gap:8px!important;padding:10px 12px;border:1px solid var(--line);background:var(--panel2);border-radius:var(--control-radius,8px);cursor:pointer}.accent-choice input{width:auto!important;accent-color:var(--gold)}.accent-swatch{width:16px;height:16px;border-radius:50%;background:var(--swatch);display:inline-block}.settings-preview{padding:18px;background:var(--panel2);border:1px solid var(--line);display:grid;gap:12px}.preview-card{display:flex;align-items:center;gap:14px}.preview-poster{width:54px;height:72px;background:linear-gradient(145deg,var(--gold),#17130a);display:grid;place-items:center;color:#17130a;font:800 30px Manrope;border-radius:var(--control-radius,8px)}.preview-card b,.preview-card small{display:block}.preview-card small{font-size:11px;color:var(--muted);margin:5px 0 8px}.preview-pill{display:inline-block;padding:5px 8px;background:var(--gold);color:#17130a;font-size:9px;font-weight:800;border-radius:var(--control-radius,8px)}.settings-footnote{color:var(--muted);font-size:11px;line-height:1.7;margin:16px 0}.stream-status{color:var(--muted);font-size:11px;padding:10px 2px}.stream-status:empty{display:none}
+body[data-theme="oled"]{--bg:#000000;--panel:#080808;--panel2:#101010}
+body[data-theme="light"]{--bg:#f3f2ee;--panel:#ffffff;--panel2:#e9e7e0;--text:#191919;--muted:#66645e;--line:rgba(70,60,40,.22);color:var(--text)}
+body[data-theme="light"] .topbar{background:rgba(255,255,255,.94);border-bottom-color:rgba(0,0,0,.1)}
+body[data-theme="light"] .main-nav a,body[data-theme="light"] .welcome{color:#4c4a45}
+body[data-theme="light"] .footer{background:#e8e6df;color:#555}
+body[data-theme="light"] .footer .brand{color:#191919}
+body[data-theme="light"] .page-head,body[data-theme="light"] .hero{background-color:#e9e7df;color:#191919}
+body[data-theme="light"] .page-head p,body[data-theme="light"] .hero p,body[data-theme="light"] .detail-copy p{color:#4d4a43}
+body[data-theme="light"] .form-stack input,body[data-theme="light"] .form-stack select,body[data-theme="light"] .form-stack textarea,body[data-theme="light"] .filter-bar input,body[data-theme="light"] .filter-bar select{background:#fff;color:#191919;border-color:#c9c4b8}
+body[data-theme="light"] .auth-card,body[data-theme="light"] .form-panel,body[data-theme="light"] .settings-panel{background:#fff;color:#191919}
+body[data-theme="light"] .archive-notice,body[data-theme="light"] .archive-rights,body[data-theme="light"] .tmdb-tools{background:#fff;color:#45423b}
+body[data-theme="light"] .archive-rights p,body[data-theme="light"] .archive-detail-copy p{color:#45423b}
+body[data-corners="soft"]{--control-radius:10px}
+body[data-corners="sharp"]{--control-radius:0px}
+body[data-corners="soft"] .btn,body[data-corners="soft"] .poster,body[data-corners="soft"] .movie-card,body[data-corners="soft"] .settings-panel,body[data-corners="soft"] .auth-card,body[data-corners="soft"] .form-panel{border-radius:10px}
+body[data-corners="sharp"] .btn,body[data-corners="sharp"] .poster,body[data-corners="sharp"] .movie-card,body[data-corners="sharp"] .settings-panel,body[data-corners="sharp"] .auth-card,body[data-corners="sharp"] .form-panel{border-radius:0}

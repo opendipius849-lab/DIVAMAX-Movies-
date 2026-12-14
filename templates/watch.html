@@ -3,16 +3,38 @@
 {% block content %}
 <section class="watch-page">
   <a class="back-link" href="{{ url_for('movie_detail', movie_id=movie.id) }}">← Back to movie details</a>
-  <div class="player-shell"><video id="movie-player" controls playsinline preload="metadata" poster="{{ movie.backdrop_url or movie.poster_url }}"><source src="{{ movie.video_url }}"></video></div>
+  <div class="player-shell"><video id="movie-player" controls playsinline preload="metadata" poster="{{ movie.backdrop_url or movie.poster_url }}"></video></div>
+  <p id="stream-status" class="stream-status" role="status">Preparing video…</p>
   <div class="watch-heading"><div><span class="eyebrow">NOW PLAYING</span><h1>{{ movie.title }}</h1><p>{{ movie.year or '' }} · {{ movie.genre }}</p></div><span class="secure-label">DIVAMAX PLAYER</span></div>
   <p class="note">Playback is provided through the video URL supplied by the site administrator. Use only content you own or are licensed to stream.</p>
 </section>
 {% endblock %}
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/gh/video-dev/hls.js@v1.7.4/dist/hls.min.js"></script>
 <script>
 (() => {
   const player = document.getElementById('movie-player');
+  const status = document.getElementById('stream-status');
   if (!player) return;
+  const streamUrl = {{ movie.video_url|tojson }};
+  const isHls = /\.m3u8(?:$|[?#])/i.test(streamUrl);
+  if (isHls && window.Hls && Hls.isSupported()) {
+    const hls = new Hls({enableWorker:true});
+    hls.loadSource(streamUrl);
+    hls.attachMedia(player);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { if (status) status.textContent = 'Stream ready. Press play to start.'; });
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data && data.fatal && status) status.textContent = 'This HLS stream could not be loaded. The source may be offline or may block browser access (CORS).';
+      if (data && data.fatal) hls.destroy();
+    });
+  } else if (isHls && player.canPlayType('application/vnd.apple.mpegurl')) {
+    player.src = streamUrl;
+    if (status) status.textContent = 'Native HLS playback is ready.';
+  } else {
+    player.src = streamUrl;
+    if (isHls && status) status.textContent = 'This browser does not support HLS playback.';
+    else if (status) status.textContent = 'Stream ready. Press play to start.';
+  }
   const endpoint = {{ url_for('save_progress', movie_id=movie.id)|tojson }};
   let lastSave = 0;
   const save = () => {

@@ -23,8 +23,7 @@ if database_url.startswith("postgres://"):
     database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
 elif database_url.startswith("postgresql://"):
     database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
-# Use the existing public schema where the original DIVAMAX tables live.
-# Do not create a second schema or duplicate existing tables during deployment.
+# Keep using the existing schema so current accounts and catalogue data remain available.
 is_postgres = database_url.startswith("postgresql+")
 if is_postgres:
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
@@ -52,6 +51,16 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+
+class UserPreference(db.Model):
+    """Per-account appearance settings. Added safely by db.create_all()."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    theme = db.Column(db.String(20), nullable=False, default="dark")
+    accent = db.Column(db.String(20), nullable=False, default="gold")
+    corners = db.Column(db.String(20), nullable=False, default="soft")
+    user = db.relationship("User", backref=db.backref("appearance", uselist=False, cascade="all, delete-orphan"))
 
 
 class Movie(db.Model):
@@ -165,7 +174,25 @@ def inject_globals():
         "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary",
         "Drama", "Family", "Fantasy", "Horror", "Romance", "Sci-Fi", "Thriller"
     ]
-    return {"site_name": "DIVAMAX Movies", "genres": genres}
+    preference = None
+    if current_user.is_authenticated:
+        preference = UserPreference.query.filter_by(user_id=current_user.id).first()
+    theme = preference.theme if preference and preference.theme in ("dark", "light", "oled") else "dark"
+    accent = preference.accent if preference and preference.accent in ("gold", "red", "blue", "purple", "green") else "gold"
+    corners = preference.corners if preference and preference.corners in ("soft", "sharp") else "soft"
+    palettes = {
+        "gold": ("#d8b45a", "#f2d78d", "rgba(216,180,90,.22)"),
+        "red": ("#e34b55", "#ff8990", "rgba(227,75,85,.24)"),
+        "blue": ("#4d9de0", "#91c8ff", "rgba(77,157,224,.24)"),
+        "purple": ("#a879e8", "#c9a9ff", "rgba(168,121,232,.24)"),
+        "green": ("#43b581", "#8ce0b5", "rgba(67,181,129,.24)"),
+    }
+    primary, secondary, line = palettes[accent]
+    return {
+        "site_name": "DIVAMAX Movies", "genres": genres,
+        "user_theme": theme, "user_accent": accent, "user_corners": corners,
+        "theme_style": f"--gold:{primary};--gold2:{secondary};--line:{line};",
+    }
 
 
 @app.route("/")
@@ -301,6 +328,30 @@ def toggle_watchlist(movie_id):
 def profile():
     progress = WatchProgress.query.filter_by(user_id=current_user.id).order_by(WatchProgress.updated_at.desc()).all()
     return render_template("profile.html", progress=progress)
+
+
+@app.route("/settings", methods=["GET", "POST"])
+@login_required
+def settings():
+    preference = UserPreference.query.filter_by(user_id=current_user.id).first()
+    if preference is None:
+        preference = UserPreference(user_id=current_user.id)
+        db.session.add(preference)
+        db.session.commit()
+    if request.method == "POST":
+        theme = request.form.get("theme", "dark")
+        accent = request.form.get("accent", "gold")
+        corners = request.form.get("corners", "soft")
+        if theme not in ("dark", "light", "oled") or accent not in ("gold", "red", "blue", "purple", "green") or corners not in ("soft", "sharp"):
+            flash("Please choose one of the available appearance options.", "danger")
+        else:
+            preference.theme = theme
+            preference.accent = accent
+            preference.corners = corners
+            db.session.commit()
+            flash("Your DIVAMAX appearance settings have been saved.", "success")
+            return redirect(url_for("settings"))
+    return render_template("settings.html", preference=preference)
 
 
 @app.route("/admin")
@@ -542,8 +593,6 @@ def free_movie_detail(identifier):
 
 def initialize_app():
     with app.app_context():
-        # Create only missing tables in the existing schema. Existing tables/data
-        # are left intact; no schema or table is dropped or renamed here.
         db.create_all()
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "")
