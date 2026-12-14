@@ -7,7 +7,7 @@
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body data-theme="{{ user_theme }}" data-corners="{{ user_corners }}" style="{{ theme_style }}">
 <header class="topbar">
   <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">D</span><span>DIVA<span class="gold">MAX</span><small>MOVIES</small></span></a>
   <nav class="main-nav">
@@ -17,6 +17,7 @@
     {% if current_user.is_authenticated %}
       <a href="{{ url_for('watchlist') }}">My List</a>
       <a href="{{ url_for('profile') }}">Profile</a>
+      <a href="{{ url_for('settings') }}">Settings</a>
       {% if current_user.is_admin %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
     {% endif %}
   </nav>
