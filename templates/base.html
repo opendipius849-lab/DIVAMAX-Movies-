@@ -29,6 +29,7 @@
   <div class="nav-actions">
     <a class="search-link" href="{{ url_for('movies') }}">⌕</a>
     {% if current_user.is_authenticated %}
+      {% if current_user.is_admin %}<a class="btn btn-gold btn-small admin-nav-btn" href="{{ url_for('admin') }}">⚙ Admin</a>{% endif %}
       <span class="welcome">Hi, {{ current_user.username }}</span>
       <form action="{{ url_for('logout') }}" method="post"><button class="btn btn-outline btn-small">Sign out</button></form>
     {% else %}

@@ -55,13 +55,21 @@ check("rating overlay", "8.7 / 10" in html)
 check("card links to detail page", "/browse/movie/42" in html)
 check("pagination hidden for 1 page", "browse-pagination" not in html)
 
-# home dashboard trending row (server-rendered when YTS reachable)
+# browse filter panel (Movie_Finder Panel port)
+check("sort control", 'id="browseSort"' in html and "Most popular" in html)
+check("genre chips", 'class="genre-chip' in html and "Science" not in html)  # YTS-style names
+check("hidden filter inputs", 'name="genre"' in html and 'name="sort"' in html)
+
+# home dashboard rows (server-rendered when YTS reachable)
 resp = client.get("/")
 html = resp.get_data(as_text=True)
-check("home trending section", "Trending now" in html)
-check("home trending server-rendered card", "/browse/movie/42" in html and "▶ Watch" in html)
-check("home trending watch link", "/stream/tt0133093?type=movie" in html)
+check("home rows section", "Trending now" in html and "Top rated" in html and "Most loved" in html)
+check("home row server-rendered card", "/browse/movie/42" in html and "▶ Watch" in html)
+check("home row watch link", "/stream/tt0133093?type=movie" in html)
 check("home loads home.js", "/static/home.js" in html)
+check("genre bar present", 'class="genre-bar"' in html and "/browse?genre=Action" in html)
+check("cinema hero rendered", "cinema-hero" in html and "Watch now" in html)
+check("row arrows", 'data-row-prev="row-trending"' in html and 'data-row-next="row-trending"' in html)
 
 patch(yts, {"status": "ok", "data": {"movie": YTS_MOVIE}})
 resp = client.get("/browse/movie/42")
@@ -153,6 +161,76 @@ check("episodes ok", resp.status_code == 200 and data["ok"] and len(data["episod
 resp = client.get("/api/fmdb/episodes?tt=DROP&lsn=1")
 check("episodes bad id 400", resp.status_code == 400)
 
+# ---------------- admin control centre ----------------
+print("admin:")
+from app import User, initialize_app  # noqa: E402
+
+with divamax.app.app_context():
+    # Deterministic promotion check: clear admins, re-run bootstrap, the
+    # earliest account must be promoted (fixes "can't find admin settings").
+    User.query.update({User.is_admin: False})
+    divamax.db.session.commit()
+    initialize_app()
+    first = User.query.order_by(User.id.asc()).first()
+    if first is None:
+        first = User(username="earlyuser", email="early@example.com")
+        first.set_password("password123")
+        divamax.db.session.add(first)
+        divamax.db.session.commit()
+        initialize_app()
+        first = User.query.order_by(User.id.asc()).first()
+    check("first account promoted to admin", bool(first.is_admin))
+    admin_email, admin_password = first.email, "password123"
+    # make sure login works with a known password
+    first.set_password(admin_password)
+    divamax.db.session.commit()
+
+resp = client.post("/login", data={"identity": admin_email, "password": admin_password},
+                   follow_redirects=True)
+check("admin can log in", resp.status_code == 200 and "Sign out" in resp.get_data(as_text=True))
+
+resp = client.get("/admin")
+html = resp.get_data(as_text=True)
+check("admin dashboard 200", resp.status_code == 200)
+check("monitoring stats", "Registered users" in html and "Watchlist saves" in html and "Saved playback positions" in html)
+check("system status panel", "SYSTEM STATUS" in html and "Database" in html)
+check("quick actions", "QUICK ACTIONS" in html and "Add a movie" in html)
+check("catalogue table", "Manage movies" in html)
+
+resp = client.get("/")
+html = resp.get_data(as_text=True)
+check("admin button in top bar", "admin-nav-btn" in html and "/admin" in html)
+
+resp = client.get("/settings")
+html = resp.get_data(as_text=True)
+check("settings admin banner", "admin-banner" in html and "Open admin dashboard" in html)
+
+client.post("/logout", follow_redirects=True)
+
+# non-admin gets 403 on /admin
+with divamax.app.app_context():
+    if not User.query.filter_by(email="regular@example.com").first():
+        u = User(username="regular", email="regular@example.com")
+        u.set_password("password123")
+        divamax.db.session.add(u)
+        divamax.db.session.commit()
+client.post("/login", data={"identity": "regular@example.com", "password": "password123"})
+resp = client.get("/admin")
+check("non-admin blocked from /admin", resp.status_code == 403)
+client.post("/logout", follow_redirects=True)
+
+# fresh registration on an admin-less site becomes the admin immediately
+with divamax.app.app_context():
+    User.query.delete()
+    divamax.db.session.commit()
+resp = client.post("/register", data={"username": "newboss", "email": "boss@example.com",
+                                      "password": "password123"}, follow_redirects=True)
+html = resp.get_data(as_text=True)
+check("first registration gets admin access", "admin access" in html or "⚙ Admin" in html)
+resp = client.get("/admin")
+check("new admin reaches dashboard", resp.status_code == 200 and "Admin dashboard" in resp.get_data(as_text=True))
+client.post("/logout", follow_redirects=True)
+
 # ---------------- regression: original pages still work ----------------
 print("regression:")
 for path in ["/", "/movies", "/free-movies", "/login", "/register", "/watchlist"]:
@@ -168,9 +246,16 @@ check("nav has Browse", 'href="/browse"' in html)
 check("nav has Stream", 'href="/stream"' in html)
 check("manifest linked", "/static/manifest.json" in html)
 check("sw registered", "serviceWorker" in html)
-# yts is still patched to an error payload here -> grid must ask home.js to fill it
-check("trending autofill fallback", 'id="homeTrendingGrid" data-autofill="1"' in html)
-check("trending skeletons while waiting", "browse-skeleton" in html)
+# yts is still patched to an error payload here -> rows must ask home.js to fill them
+check("row autofill fallback", 'id="row-trending"' in html and 'data-autofill="1"' in html)
+check("row skeletons while waiting", "browse-skeleton" in html)
+
+# cleanup: remove accounts created by this suite so the preview database
+# stays pristine — the first real registration must remain the account that
+# initialize_app() promotes to admin.
+with divamax.app.app_context():
+    User.query.filter(User.username.in_(["earlyuser", "regular", "newboss"])).delete(synchronize_session=False)
+    divamax.db.session.commit()
 
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

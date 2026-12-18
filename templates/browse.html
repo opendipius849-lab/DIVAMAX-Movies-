@@ -5,19 +5,40 @@
 <section class="page-head browse-head">
   <span class="eyebrow">POWERED BY YTS</span>
   <h1>Browse <span class="gold">Movies</span></h1>
-  <p>Search thousands of titles from the YTS catalogue — ratings, trailers and one click to the DIVAMAX player.</p>
+  <p>Search thousands of titles — filter by genre, sort the catalogue, and jump straight into the DIVAMAX player.</p>
 </section>
 
 <section class="section catalog-section">
   <form class="filter-bar browse-search" id="browseSearchForm" action="{{ url_for('browse') }}" method="get" role="search">
+    <input type="hidden" name="genre" value="{{ genre }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
     <input type="search" id="browseSearchInput" name="q" value="{{ q }}" placeholder="Quick search movies…" aria-label="Search movies" autocomplete="off">
     <button class="btn btn-gold" type="submit">Search</button>
   </form>
 
+  {# Filter panel — ported from Movie_Finder's Panel component: genre
+     chips with active underline + sort control, all preserved in URLs. #}
+  <div class="browse-panel">
+    <div class="genre-chips" role="navigation" aria-label="Filter by genre">
+      <a class="genre-chip{% if not genre %} active{% endif %}" href="{{ url_for('browse', q=q, sort=sort) }}">All</a>
+      {% for g in genres %}
+      <a class="genre-chip{% if genre == g %} active{% endif %}" href="{{ url_for('browse', q=q, genre=g, sort=sort) }}">{{ g }}</a>
+      {% endfor %}
+    </div>
+    <div class="sort-control">
+      <span class="sort-label">Sort by</span>
+      <select id="browseSort" aria-label="Sort movies">
+        {% for key, label in [('popular','Most popular'), ('rating','Top rated'), ('year','Release year'), ('title','Title A–Z'), ('likes','Most liked')] %}
+        <option value="{{ key }}" {{ 'selected' if sort == key else '' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
   {% if error %}
     <div class="empty-state"><div class="empty-icon">✦</div><h3>Catalogue unavailable</h3><p>{{ error }}</p><a class="btn btn-outline" href="{{ url_for('browse') }}">Try again</a></div>
   {% elif movies %}
-    <div class="browse-count"><span>{{ total }} title{{ 's' if total != 1 }}</span>{% if q %}<span>for “{{ q }}”</span>{% endif %}</div>
+    <div class="browse-count"><span>{{ total }} title{{ 's' if total != 1 }}</span>{% if q %}<span>for “{{ q }}”</span>{% endif %}{% if genre %}<span>in {{ genre }}</span>{% endif %}</div>
     <div class="movie-grid browse-grid" id="browseGrid" data-loading="false">
       {% for movie in movies %}
       <article class="movie-card browse-card">
@@ -34,6 +55,7 @@
         <div class="movie-card-info">
           <a class="movie-title" href="{{ url_for('browse_movie', movie_id=movie.id) }}">{{ movie.title }}</a>
           <div class="card-meta">{{ movie.year or 'Year TBA' }} <span>•</span> {{ movie.genres[0] if movie.genres else 'Movie' }}</div>
+          {% if movie.imdb_code %}<a class="card-watch" href="{{ url_for('stream_watch', imdb_id=movie.imdb_code, type='movie', title=movie.title|replace(' ', '_')) }}">▶ Watch</a>{% endif %}
         </div>
       </article>
       {% endfor %}
@@ -41,17 +63,17 @@
 
     {% if window %}
     <nav class="archive-pagination browse-pagination" aria-label="Pagination">
-      {% if page > 1 %}<a class="btn btn-outline" href="{{ url_for('browse', q=q, page=page-1) }}">&lt;&lt; Prev</a>{% endif %}
+      {% if page > 1 %}<a class="btn btn-outline" href="{{ url_for('browse', q=q, genre=genre, sort=sort, page=page-1) }}">&lt;&lt; Prev</a>{% endif %}
       {% for p in window %}
         {% if p == '…' %}<span class="page-ellipsis">…</span>
         {% elif p == page %}<span class="page-current">{{ p }}</span>
-        {% else %}<a class="page-num" href="{{ url_for('browse', q=q, page=p) }}">{{ p }}</a>{% endif %}
+        {% else %}<a class="page-num" href="{{ url_for('browse', q=q, genre=genre, sort=sort, page=p) }}">{{ p }}</a>{% endif %}
       {% endfor %}
-      {% if page < total_pages %}<a class="btn btn-gold" href="{{ url_for('browse', q=q, page=page+1) }}">Next &gt;&gt;</a>{% endif %}
+      {% if page < total_pages %}<a class="btn btn-gold" href="{{ url_for('browse', q=q, genre=genre, sort=sort, page=page+1) }}">Next &gt;&gt;</a>{% endif %}
     </nav>
     {% endif %}
   {% else %}
-    <div class="empty-state"><div class="empty-icon">✦</div><h3>No movies found</h3><p>{% if q %}Nothing matched “{{ q }}”. Try a shorter title.{% else %}The catalogue came back empty. Please try again shortly.{% endif %}</p><a class="text-link" href="{{ url_for('browse') }}">Browse all movies</a></div>
+    <div class="empty-state"><div class="empty-icon">✦</div><h3>No movies found</h3><p>{% if q or genre %}Nothing matched {% if q %}“{{ q }}”{% endif %}{% if genre %} in {{ genre }}{% endif %}. Try a different filter.{% else %}The catalogue came back empty. Please try again shortly.{% endif %}</p><a class="text-link" href="{{ url_for('browse') }}">Browse all movies</a></div>
   {% endif %}
 </section>
 {% endblock %}

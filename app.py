@@ -178,6 +178,53 @@ def admin_tmdb_search():
         return {"configured": True, "results": [], "error": "TMDB is temporarily unavailable. Try again shortly."}, 502
 
 
+# "In theaters" row — the now_playing listing MMM-MovieListings fetches
+# from TMDB (node_helper.js). Optional: requires TMDB_API_KEY or
+# TMDB_READ_ACCESS_TOKEN; returns [] when unconfigured or unreachable.
+def tmdb_now_playing(limit=14):
+    api_key = os.environ.get("TMDB_API_KEY", "").strip()
+    access_token = os.environ.get("TMDB_READ_ACCESS_TOKEN", "").strip()
+    if not api_key and not access_token:
+        return []
+    cache_key = ("now_playing", limit)
+    cached = _TMDB_CACHE.get(cache_key)
+    if cached and time.time() - cached[0] < _TMDB_CACHE_SECONDS:
+        return cached[1]
+    url = "https://api.themoviedb.org/3/movie/now_playing?language=en-US&page=1"
+    if api_key:
+        url += "&api_key=" + quote_plus(api_key)
+    headers = {"User-Agent": "DIVAMAX-Movies/1.0"}
+    if access_token:
+        headers["Authorization"] = "Bearer " + access_token
+    req = Request(url, headers=headers)
+    with urlopen(req, timeout=10) as response:
+        payload = json.loads(response.read().decode("utf-8", errors="replace"))
+    items = []
+    for item in (payload.get("results") or [])[:limit]:
+        poster = item.get("poster_path")
+        backdrop = item.get("backdrop_path")
+        items.append({
+            "tmdb_id": item.get("id"),
+            "title": str(item.get("title") or "")[:180],
+            "overview": str(item.get("overview") or "")[:700],
+            "year": str(item.get("release_date") or "")[:4],
+            "rating": (float(item.get("vote_average") or 0)) or None,
+            "genres": [],  # filled client-side not needed for the row
+            "poster": "https://image.tmdb.org/t/p/w500" + poster if poster else "",
+            "backdrop": "https://image.tmdb.org/t/p/w1280" + backdrop if backdrop else "",
+        })
+    _TMDB_CACHE[cache_key] = (time.time(), items)
+    return items
+
+
+def _yts_row(sort_by, limit=18):
+    """One horizontal dashboard row of YTS titles (gracefully [])."""
+    try:
+        return yts.list_movies(page=1, sort_by=sort_by)["movies"][:limit]
+    except ProviderError:
+        return []
+
+
 @app.context_processor
 def inject_globals():
     genres = [
@@ -209,16 +256,60 @@ def inject_globals():
 def index():
     featured = Movie.query.filter_by(featured=True).order_by(Movie.created_at.desc()).first()
     movies = Movie.query.order_by(Movie.created_at.desc()).all()
-    # Live "Trending now" row for the home dashboard (YTS catalogue).
-    # Server-rendered when YTS is reachable; otherwise index.html marks the
-    # grid for a browser-side fetch (the same direct list_movies.json call
-    # JohnMwendwa/react-movies-app makes from the client).
-    trending = None
+
+    # ---- movie-website dashboard rows -------------------------------
+    # Trending / Top rated / Most loved come from YTS (no key needed);
+    # the "In theaters" row uses TMDB now_playing exactly like
+    # MMM-MovieListings, falling back to a YTS "Fresh releases" row when
+    # no TMDB key is configured. Fetched concurrently, cached in yts.py.
+    row_specs = [
+        ("trending", "", "Trending now", "STREAM INSTANTLY"),
+        ("top", "rating", "Top rated", "CRITICS' PICKS"),
+        ("loved", "like_count", "Most loved", "FAN FAVOURITES"),
+    ]
+    tmdb_theaters = []
     try:
-        trending = yts.list_movies(page=1)["movies"][:12]
-    except ProviderError:
-        trending = None
-    return render_template("index.html", featured=featured, movies=movies, trending=trending)
+        tmdb_theaters = tmdb_now_playing()
+    except (URLError, HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
+        tmdb_theaters = []
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        fetched = list(pool.map(lambda spec: _yts_row(spec[1]), row_specs))
+
+    rows = []
+    for (key, sort, title, eyebrow), movies_list in zip(row_specs, fetched):
+        rows.append({"key": key, "sort": sort, "title": title, "eyebrow": eyebrow,
+                     "movies": movies_list, "autofill": not movies_list})
+
+    if tmdb_theaters:
+        rows.append({"key": "theaters", "sort": "", "title": "In theaters", "eyebrow": "NOW PLAYING",
+                     "movies": tmdb_theaters, "autofill": False, "tmdb": True})
+    else:
+        fresh = _yts_row("year")
+        rows.append({"key": "theaters", "sort": "year", "title": "Fresh releases", "eyebrow": "JUST ARRIVED",
+                     "movies": fresh, "autofill": not fresh})
+
+    # Hero: admin-featured movie first, otherwise the #1 trending title
+    # (cinematic banner like a real movie site). None => home.js fills it.
+    hero = None
+    if featured is None and rows[0]["movies"]:
+        top = rows[0]["movies"][0]
+        hero = {
+            "title": top.get("title") or "",
+            "overview": (top.get("description_full") or top.get("summary") or "")[:400],
+            "backdrop": top.get("background") or "",
+            "poster": top.get("poster") or "",
+            "year": top.get("year"),
+            "genres": top.get("genres") or [],
+            "rating": top.get("rating"),
+            "detail_url": url_for("browse_movie", movie_id=top["id"]) if top.get("id") else url_for("browse"),
+            "watch_url": url_for("stream_watch", imdb_id=top["imdb_code"], type="movie",
+                                 title=(top.get("title") or "").replace(" ", "_")) if top.get("imdb_code") else url_for("stream"),
+        }
+
+    return render_template("index.html", featured=featured, movies=movies,
+                           rows=rows, hero=hero)
 
 
 @app.route("/movies")
@@ -290,8 +381,15 @@ def register():
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
+            # First account on a fresh site becomes the admin automatically
+            # (same startup bootstrap also covers env-configured accounts).
+            if not User.query.filter(User.id != user.id).filter_by(is_admin=True).first():
+                user.is_admin = True
+                db.session.commit()
+                flash("Your account has full admin access — open ⚙ Admin in the top bar to manage the site.", "success")
             login_user(user)
-            flash("Welcome to DIVAMAX Movies!", "success")
+            if not current_user.is_admin:
+                flash("Welcome to DIVAMAX Movies!", "success")
             return redirect(url_for("index"))
     return render_template("auth.html", mode="register")
 
@@ -376,7 +474,24 @@ def settings():
 @app.route("/admin")
 @admin_required
 def admin():
-    return render_template("admin.html", movies=Movie.query.order_by(Movie.created_at.desc()).all())
+    movies = Movie.query.order_by(Movie.created_at.desc()).all()
+    # Monitoring overview for the control centre.
+    stats = {
+        "movies": len(movies),
+        "streams": sum(1 for m in movies if m.video_url),
+        "featured": sum(1 for m in movies if m.featured),
+        "users": User.query.count(),
+        "admins": User.query.filter_by(is_admin=True).count(),
+        "watchlist": Watchlist.query.count(),
+        "progress": WatchProgress.query.count(),
+    }
+    system = {
+        "database": "PostgreSQL" if is_postgres else "SQLite",
+        "tmdb": bool(os.environ.get("TMDB_API_KEY") or os.environ.get("TMDB_READ_ACCESS_TOKEN")),
+        "omdb": omdb.available(),
+        "admin_env": bool(os.environ.get("ADMIN_EMAIL") and os.environ.get("ADMIN_PASSWORD")),
+    }
+    return render_template("admin.html", movies=movies, stats=stats, system=system)
 
 
 @app.route("/admin/movies/new", methods=["GET", "POST"])
@@ -637,6 +752,10 @@ def _pagination_window(current, total, width=5):
 @app.route("/browse")
 def browse():
     q = request.args.get("q", "").strip()
+    genre = request.args.get("genre", "").strip()[:40]
+    sort = request.args.get("sort", "").strip().lower()
+    if sort not in yts.SORT_KEYS:
+        sort = yts.DEFAULT_SORT
     try:
         page = max(1, int(request.args.get("page", 1)))
     except (TypeError, ValueError):
@@ -644,7 +763,7 @@ def browse():
     data = {"movies": [], "page": 1, "total": 0, "limit": yts.LIST_PAGE_SIZE}
     error = None
     try:
-        data = yts.list_movies(page=page, query_term=q)
+        data = yts.list_movies(page=page, query_term=q, genre=genre, sort_by=sort)
     except ProviderError:
         error = "The movie catalogue is temporarily unavailable. Please try again shortly."
     total_pages = max(1, -(-data["total"] // data["limit"])) if data["total"] else 1
@@ -652,6 +771,9 @@ def browse():
         "browse.html",
         movies=data["movies"],
         q=q,
+        genre=genre,
+        sort=sort,
+        sort_keys=yts.SORT_KEYS,
         page=data["page"],
         total=data["total"],
         total_pages=total_pages,
@@ -784,6 +906,14 @@ def initialize_app():
             admin_user.set_password(admin_password)
             db.session.add(admin_user)
             db.session.commit()
+        # No admin configured anywhere? Promote the earliest account so the
+        # operator who registered first can always reach /admin to monitor
+        # and manage the site (matches Movie_Finder's admin-role model).
+        if not User.query.filter_by(is_admin=True).first():
+            first_user = User.query.order_by(User.id.asc()).first()
+            if first_user is not None:
+                first_user.is_admin = True
+                db.session.commit()
 
 
 initialize_app()

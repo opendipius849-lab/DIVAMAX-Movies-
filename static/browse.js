@@ -74,20 +74,43 @@
     }
   }
 
+  // Current filter state lives in the form's hidden inputs (genre/sort)
+  // plus the visible search box — mirrors Movie_Finder's URL-preserved
+  // filter/sort params.
+  function buildUrl() {
+    const params = new URLSearchParams();
+    const q = input.value.trim();
+    const genre = (form.querySelector('input[name="genre"]') || {}).value || "";
+    const sort = (form.querySelector('input[name="sort"]') || {}).value || "";
+    if (q) params.set("q", q);
+    if (genre) params.set("genre", genre);
+    if (sort) params.set("sort", sort);
+    const qs = params.toString();
+    return "/browse" + (qs ? "?" + qs : "");
+  }
+
   let debounceTimer;
   form.addEventListener("submit", function (event) {
     event.preventDefault();
-    const q = input.value.trim();
-    navigate("/browse" + (q ? "?q=" + encodeURIComponent(q) : ""), true);
+    navigate(buildUrl(), true);
   });
 
   input.addEventListener("input", function () {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function () {
-      const q = input.value.trim();
-      navigate("/browse" + (q ? "?q=" + encodeURIComponent(q) : ""), true);
+      navigate(buildUrl(), true);
     }, 500); // same 500ms debounce as the React useDebounce hook
   });
+
+  // Sort dropdown (Movie_Finder sort control) — apply immediately.
+  const sortSelect = document.getElementById("browseSort");
+  if (sortSelect) {
+    sortSelect.addEventListener("change", function () {
+      const hidden = form.querySelector('input[name="sort"]');
+      if (hidden) hidden.value = sortSelect.value;
+      navigate(buildUrl(), true);
+    });
+  }
 
   // Intercept pagination clicks for the same no-reload behaviour.
   document.addEventListener("click", function (event) {

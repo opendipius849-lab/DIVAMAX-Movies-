@@ -7,6 +7,12 @@
   <p>Customize the look of DIVAMAX. Your choices are saved to your account.</p>
 </section>
 <section class="settings-page">
+  {% if current_user.is_admin %}
+  <div class="admin-banner">
+    <div><span class="eyebrow">ADMIN ACCOUNT</span><h2>You can manage this website</h2><p>Open the control centre to monitor users, catalogue, playback activity and system status.</p></div>
+    <a class="btn btn-gold" href="{{ url_for('admin') }}">⚙ Open admin dashboard</a>
+  </div>
+  {% endif %}
   <div class="settings-panel">
     <div class="settings-title"><div><span class="eyebrow">PERSONALIZATION</span><h2>Customize website theme</h2></div><span class="settings-symbol">✦</span></div>
     <form method="post" class="form-stack settings-form">

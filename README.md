@@ -49,6 +49,62 @@ DEPLOY
 If deployment fails, do not delete the database. Send the Render log and we can fix the code while keeping the existing data.
 
 =======================================================================
+DASHBOARD & ADMIN UPGRADE (integrated from four more open-source repos)
+=======================================================================
+
+1) https://github.com/Wbggzade/Movie_Finder
+   - Genre filter bar with active-underline chips + sort control
+     (title / release year / popularity / rating), filters preserved
+     in URLs, loading skeletons, empty/error retry states.
+   - Movie tile design (poster, title, year, genres, rating overlay)
+     and the admin-role model (admin sees management controls).
+   Files: templates/browse.html filter panel, static/browse.js,
+   static/stream.css (.genre-bar/.browse-panel), admin role logic.
+
+2) https://github.com/Tueti/MMM-MovieListings
+   - "In theaters" dashboard row from TMDB movie/now_playing (the
+     exact endpoint in its node_helper.js). Shown when TMDB_API_KEY or
+     TMDB_READ_ACCESS_TOKEN is configured; otherwise the row falls back
+     to YTS "Fresh releases".
+   Files: tmdb_now_playing() in app.py.
+
+3) https://github.com/Morfly/MultiModuleMovies
+   - Feature-module separation (movie-search vs movie-details) maps to
+     the Browse (catalogue) vs Stream (player) split of this site;
+     its search-grid + details flow informed the row/card layout.
+   Files: architecture credit — Browse/Stream routes and row cards.
+
+4) https://github.com/kursatkumsuz/movie
+   - TMDB base-URL client pattern and the Home/Search/Watchlist/Profile
+     navigation set reflected in the nav and mobile layout.
+   Files: nav structure (templates/base.html).
+
+HOME DASHBOARD (real movie-website layout)
+- Cinematic hero banner: admin-featured slider when present, otherwise
+  a live "spotlight" pick with backdrop, overview and Watch/Details
+  buttons (server-rendered, browser-filled when offline).
+- Sticky genre bar → /browse?genre=...
+- Horizontal scrolling rows with arrows: Trending now, Top rated,
+  Most loved, In theaters / Fresh releases (each row is filled
+  server-side when YTS is reachable, else browser-side by home.js).
+- "Your collection" row keeps admin catalogue movies.
+
+ADMIN / MONITORING FIXES
+- The FIRST registered account automatically becomes admin (also at
+  startup when no admin exists) — so a fresh preview or deployment is
+  always manageable. Env ADMIN_EMAIL/ADMIN_PASSWORD still works.
+- Gold "⚙ Admin" button in the top bar for admins (previously easy to
+  miss in the nav) + admin banner on the Settings page.
+- Admin dashboard now monitors the site: catalogue/streams/featured
+  counts, registered users, watchlist saves, saved playback positions,
+  database engine, TMDB/OMDB key status, provider list and quick
+  actions.
+
+TESTING
+./venv/bin/python tests/test_providers.py   (42 checks)
+./venv/bin/python tests/test_routes.py      (69 checks)
+
+=======================================================================
 STREAMING & BROWSE UPGRADE (integrated from four open-source repos)
 =======================================================================
 
