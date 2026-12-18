@@ -1,9 +1,55 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard — DIVAMAX{% endblock %}
 {% block content %}
-<section class="page-head admin-head"><div><span class="eyebrow">CONTROL CENTRE</span><h1>Admin dashboard</h1><p>Manage your DIVAMAX movie catalogue.</p></div><a class="btn btn-gold" href="{{ url_for('new_movie') }}">＋ Add movie</a></section>
-<section class="section"><div class="admin-stats"><div><strong>{{ movies|length }}</strong><span>Movies in catalogue</span></div><div><strong>LIVE</strong><span>Website status</span></div></div>
-<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Movie</th><th>Genre</th><th>Year</th><th>Stream</th><th>Actions</th></tr></thead><tbody>
-{% for movie in movies %}<tr><td><b>{{ movie.title }}</b></td><td>{{ movie.genre }}</td><td>{{ movie.year or '—' }}</td><td><span class="status {{ 'ready' if movie.video_url else 'pending' }}">{{ 'Added' if movie.video_url else 'Pending' }}</span></td><td class="table-actions"><a href="{{ url_for('edit_movie', movie_id=movie.id) }}">Edit</a><form method="post" action="{{ url_for('delete_movie', movie_id=movie.id) }}" data-confirm="Delete this movie?"><button class="danger-link">Delete</button></form></td></tr>{% else %}<tr><td colspan="5">No movies yet. Add your first movie.</td></tr>{% endfor %}
-</tbody></table></div></section>
+<section class="page-head admin-head">
+  <div><span class="eyebrow">CONTROL CENTRE</span><h1>Admin dashboard</h1><p>Monitor your DIVAMAX movie website — catalogue, audience and system status in one place.</p></div>
+  <div class="admin-head-actions">
+    <a class="btn btn-gold" href="{{ url_for('new_movie') }}">＋ Add movie</a>
+    <a class="btn btn-outline" href="{{ url_for('settings') }}">Site settings</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="admin-stats admin-stats-grid">
+    <div><strong>{{ stats.movies }}</strong><span>Movies in catalogue</span></div>
+    <div><strong>{{ stats.streams }}</strong><span>Ready to stream</span></div>
+    <div><strong>{{ stats.featured }}</strong><span>Featured banners</span></div>
+    <div><strong>{{ stats.users }}</strong><span>Registered users</span></div>
+    <div><strong>{{ stats.watchlist }}</strong><span>Watchlist saves</span></div>
+    <div><strong>{{ stats.progress }}</strong><span>Saved playback positions</span></div>
+  </div>
+
+  <div class="admin-panels">
+    <div class="admin-panel">
+      <span class="eyebrow">SYSTEM STATUS</span>
+      <h2>Website health</h2>
+      <ul class="status-list">
+        <li><span class="status-dot ok"></span> Website is live <b>·</b> {{ 'Streaming player ready' }}</li>
+        <li><span class="status-dot {{ 'ok' if system.database == 'PostgreSQL' else 'ok' }}"></span> Database <b>·</b> {{ system.database }}</li>
+        <li><span class="status-dot {{ 'ok' if system.tmdb else 'off' }}"></span> TMDB metadata key <b>·</b> {{ 'Configured' if system.tmdb else 'Not set (optional)' }}</li>
+        <li><span class="status-dot {{ 'ok' if system.omdb else 'off' }}"></span> OMDb ratings key <b>·</b> {{ 'Configured' if system.omdb else 'Not set (optional)' }}</li>
+        <li><span class="status-dot ok"></span> Providers <b>·</b> YTS · IMDb · FM-DB · Vidsrc · 2Embed · Archive</li>
+      </ul>
+      <p class="field-help">Optional keys are added in Render → Environment (TMDB_API_KEY, TMDB_READ_ACCESS_TOKEN, OMDB_API_KEY). Never commit secrets to GitHub.</p>
+    </div>
+
+    <div class="admin-panel">
+      <span class="eyebrow">QUICK ACTIONS</span>
+      <h2>Manage the site</h2>
+      <div class="admin-quick-links">
+        <a class="btn btn-gold" href="{{ url_for('new_movie') }}">＋ Add a movie</a>
+        <a class="btn btn-outline" href="{{ url_for('browse') }}">Open Browse</a>
+        <a class="btn btn-outline" href="{{ url_for('stream') }}">Open Stream</a>
+        <a class="btn btn-outline" href="{{ url_for('free_movies') }}">Free movies catalogue</a>
+        <a class="btn btn-outline" href="{{ url_for('index') }}">View home dashboard</a>
+      </div>
+      <p class="field-help">{{ stats.admins }} admin account{{ 's' if stats.admins != 1 }} on this site. Admins see the gold Admin button in the top bar.</p>
+    </div>
+  </div>
+
+  <div class="section-heading" style="margin-top:35px"><div><span class="eyebrow">CATALOGUE</span><h2>Manage movies</h2></div></div>
+  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Movie</th><th>Genre</th><th>Year</th><th>Stream</th><th>Actions</th></tr></thead><tbody>
+{% for movie in movies %}<tr><td><b>{{ movie.title }}</b></td><td>{{ movie.genre }}</td><td>{{ movie.year or '—' }}</td><td><span class="status {{ 'ready' if movie.video_url else 'pending' }}">{{ 'Added' if movie.video_url else 'Pending' }}</span></td><td class="table-actions"><a href="{{ url_for('edit_movie', movie_id=movie.id) }}">Edit</a><form method="post" action="{{ url_for('delete_movie', movie_id=movie.id) }}" data-confirm="Delete this movie?"><button class="danger-link">Delete</button></form></td></tr>{% else %}<tr><td colspan="5">No admin movies yet — the home dashboard still shows live catalogue rows. Add a movie to feature it in the slider.</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
 {% endblock %}

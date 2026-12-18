@@ -213,3 +213,73 @@
   .stream-poster { grid-column: 1; }
   .episode-chip { min-width: 110px; }
 }
+
+/* ---------- movie-website dashboard (Movie_Finder / MMM rows) ---------- */
+.cinema-hero {
+  position: relative; min-height: 430px; border-radius: 12px; overflow: hidden;
+  background-color: #14120c; background-size: cover; background-position: center 20%;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 40px clamp(20px, 5vw, 60px); border: 1px solid rgba(216,180,90,.24);
+  max-width: 1450px; margin: 0 auto;
+}
+.cinema-hero-copy { position: relative; z-index: 1; max-width: 640px; }
+.cinema-hero-copy h2 { font: 800 clamp(31px, 5vw, 55px)/1.04 Manrope, sans-serif; letter-spacing: -1.5px; margin: 14px 0; }
+.cinema-hero-copy p { color: #d0c9b8; font-size: 13px; line-height: 1.75; max-width: 540px; margin: 0; }
+.cinema-hero .button-row { margin-top: 22px; }
+.cinema-hero .slide-poster { flex: 0 0 150px; width: 150px; height: 220px; margin-left: 22px; border: 1px solid rgba(242,215,141,.45); box-shadow: 0 18px 45px #000a; overflow: hidden; transform: rotate(2deg); background: #17150f; display: grid; place-items: center; }
+.cinema-hero .slide-poster img { width: 100%; height: 100%; object-fit: cover; }
+
+/* genre bar — Movie_Finder Panel: chips with active underline */
+.genre-bar {
+  display: flex; gap: 4px; align-items: center; overflow-x: auto;
+  padding: 4px clamp(16px,5vw,76px) 0; border-bottom: 1px solid rgba(255,255,255,.07);
+  background: rgba(8,8,8,.94); position: sticky; top: 78px; z-index: 15;
+  scrollbar-width: none;
+}
+.genre-bar::-webkit-scrollbar { display: none; }
+.genre-chip {
+  position: relative; white-space: nowrap; padding: 13px 14px;
+  font-size: 12px; letter-spacing: .08em; color: #9d978a; transition: color .15s;
+}
+.genre-chip:hover { color: #e6e1d5; }
+.genre-chip.active { color: var(--text); font-weight: 700; }
+.genre-chip.active::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px;
+  height: 3px; background: var(--gold);
+}
+.genre-chips { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.genre-chips::-webkit-scrollbar { display: none; }
+.genre-chips .genre-chip { padding: 10px 12px; }
+
+/* horizontal media rows */
+.media-row-section { padding: 34px clamp(16px,5vw,76px) 6px; max-width: 1560px; margin: 0 auto; }
+.media-row-section .section-heading { margin-bottom: 14px; }
+.media-row-section .section-heading h2 { font: 800 25px Manrope, sans-serif; margin: 7px 0 0; }
+.row-tools { display: flex; align-items: center; gap: 16px; }
+.media-row {
+  display: flex; gap: 15px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding-bottom: 14px; scrollbar-width: none;
+}
+.media-row::-webkit-scrollbar { display: none; }
+.row-card { flex: 0 0 168px; scroll-snap-align: start; }
+.row-card .poster { aspect-ratio: 2/3; }
+@media (max-width: 600px) {
+  .row-card { flex-basis: 42vw; }
+  .media-row-section { padding-top: 26px; }
+  .cinema-hero { min-height: 330px; padding: 22px 17px; }
+  .cinema-hero .slide-poster { flex-basis: 95px; width: 95px; height: 145px; margin-left: 8px; }
+  .genre-bar { top: auto; position: static; }
+}
+
+/* browse filter panel — Movie_Finder Panel */
+.browse-panel {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 22px; flex-wrap: wrap;
+}
+.sort-control { display: flex; align-items: center; gap: 10px; }
+.sort-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sort-control select {
+  background: #11110f; border: 1px solid #393326; color: var(--text);
+  padding: 9px 11px; font-size: 13px; border-radius: 3px; outline: none; cursor: pointer;
+}
+.sort-control select:focus { border-color: var(--gold); }

@@ -21,6 +21,17 @@ _CACHE_SECONDS = 300
 _LIST_PAGE_SIZE = 20  # matches the React app's `limit`
 LIST_PAGE_SIZE = _LIST_PAGE_SIZE  # public alias used by the browse route
 
+# Sort keys accepted by the browse panel (ported from Movie_Finder's
+# SORT_OPTIONS + YTS sort_by values).
+SORT_KEYS = {
+    "popular": "download_count",
+    "rating": "rating",
+    "year": "year",
+    "title": "title",
+    "likes": "like_count",
+}
+DEFAULT_SORT = "popular"
+
 
 def _normalise_movie(item):
     if not isinstance(item, dict):
@@ -71,17 +82,27 @@ def _normalise_movie(item):
     }
 
 
-def list_movies(page=1, query_term=""):
-    """Return ``{"movies": [...], "page": n, "total": n, "limit": 20}``."""
+def list_movies(page=1, query_term="", genre="", sort_by=""):
+    """Return ``{"movies": [...], "page": n, "total": n, "limit": 20}``.
+
+    ``genre`` filters by a YTS genre name (e.g. "Action"); ``sort_by`` is
+    one of :data:`SORT_KEYS` (or a raw YTS sort value).
+    """
     try:
         page = max(1, min(int(page), 200))
     except (TypeError, ValueError):
         page = 1
     query_term = (query_term or "").strip()[:120]
+    genre = (genre or "").strip()[:40]
+    sort_by = SORT_KEYS.get((sort_by or "").strip().lower(), (sort_by or "").strip().lower()[:30])
 
-    url = f"{_BASE}/list_movies.json?page={page}"
+    url = f"{_BASE}/list_movies.json?page={page}&limit={_LIST_PAGE_SIZE}"
     if query_term:
         url += "&query_term=" + quote(query_term, safe="")
+    if genre:
+        url += "&genre=" + quote(genre, safe="")
+    if sort_by:
+        url += "&sort_by=" + quote(sort_by, safe="")
 
     payload = fetch_json(url, timeout=12, cache=_CACHE, cache_seconds=_CACHE_SECONDS)
     if not isinstance(payload, dict) or payload.get("status") != "ok":
