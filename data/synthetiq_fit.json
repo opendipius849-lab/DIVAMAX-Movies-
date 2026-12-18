@@ -1,0 +1,79 @@
+{
+ "source": "https://github.com/kas021/Synthetiq-Modules",
+ "catalogue_bundle": 180,
+ "selection": "English & original-audio movie/TV/documentary modules (fit for DIVAMAX)",
+ "modules": [
+  {
+   "id": "yflix_1.1.3_beta.2",
+   "name": "YFlix",
+   "file": "modules/YFlix-1.1.3-beta.2.zip",
+   "version": "1.1.3-beta.2",
+   "category": "Movies & TV",
+   "purpose": "Movies & TV Shows (HD Streams)",
+   "language": "English",
+   "recommended": true,
+   "icon": "/static/icons/modules/yflix.png",
+   "latest_note": "1.1.3-beta.2: yflix.ws is legally blocked in some regions (HTTP 451 in the UK). Search, details, episodes and Home now fall back to a TMDB catalogue, and playback resolves by IMDb id through a working HLS provider. The dead Videasy route is disabled."
+  },
+  {
+   "id": "alpha_movies_0.2.0_beta.5",
+   "name": "Alpha-Movies",
+   "file": "modules/Alpha-Movies-0.2.0-beta.5.zip",
+   "version": "0.2.0-beta.5",
+   "category": "Movies & TV",
+   "purpose": "Multi-source movies & TV (Beta)",
+   "language": "Original audio / any-language subtitles",
+   "recommended": false,
+   "icon": "/static/icons/modules/alpha-movies.png",
+   "latest_note": "0.2.0-beta.5: Fixes playback after the stream API moved; dead servers are skipped and provider subtitles are used. Movies and TV played on 5 of 6 test titles."
+  },
+  {
+   "id": "documentaryarea_1.0.0_beta.2",
+   "name": "DocumentaryArea",
+   "file": "modules/DocumentaryArea-1.0.0-beta.2.zip",
+   "version": "1.0.0-beta.2",
+   "category": "Documentaries",
+   "purpose": "Documentaries",
+   "language": "English",
+   "recommended": false,
+   "icon": "/static/icons/modules/documentaryarea.png",
+   "latest_note": "1.0.0-beta.2: Fixes playback after the site switched to relative video links. Played on 6 of 6 test titles."
+  },
+  {
+   "id": "moviedb_0.1.0_beta.27",
+   "name": "MovieDB",
+   "file": "modules/MovieDB-0.1.0-beta.27.zip",
+   "version": "0.1.0-beta.27",
+   "category": "Movies & TV",
+   "purpose": "Fast one-call movie & TV streams (Beta)",
+   "language": "Original audio / any-language subtitles",
+   "recommended": false,
+   "icon": "/static/icons/modules/moviedb.png",
+   "latest_note": "0.1.0-beta.27: Fixed a V9 app bug where the built-in Movy backup replaced MovieDB's own search and episode handlers, so titles opened Movy links and failed to play. The backup is now fully isolated and uses the fixed Movy 0.1.0-beta.5 subtitle logic."
+  },
+  {
+   "id": "movy_0.1.0_beta.6",
+   "name": "Movy",
+   "file": "modules/Movy-0.1.0-beta.6.zip",
+   "version": "0.1.0-beta.6",
+   "category": "Movies & TV",
+   "purpose": "Movies & TV (Beta)",
+   "language": "Original audio; source subtitles",
+   "recommended": false,
+   "icon": "",
+   "latest_note": "0.1.0-beta.6: Faster start. A server wave no longer waits for its slowest server: once one original-audio route is verified, the others get 1.5 s to join as backups and playback starts (Inception ~6 s -> ~2 s, Gladiator ~10 s -> ~4 s in testing). Search now puts the most popular "
+  },
+  {
+   "id": "x_stream_1.3.5_beta.2",
+   "name": "X-Stream",
+   "file": "modules/X-Stream-1.3.5-beta.2.zip",
+   "version": "1.3.5-beta.2",
+   "category": "Movies & TV",
+   "purpose": "Movies & TV",
+   "language": "English",
+   "recommended": false,
+   "icon": "/static/icons/modules/xstream.png",
+   "latest_note": "1.3.5-beta.2: Fixed a V9 app bug where the built-in Movy backup replaced X-Stream's own search and episode handlers. The backup is now fully isolated and uses the fixed Movy 0.1.0-beta.5 subtitle logic."
+  }
+ ]
+}

@@ -305,3 +305,43 @@
   .player-toolbar { flex-wrap: wrap; justify-content: center; }
   .servers-label { order: -1; width: 100%; text-align: center; }
 }
+
+/* ---- Native MovieDB player (Synthetiq module port) ------------------- */
+.native-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  z-index: 2;
+}
+.native-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  background: rgba(9, 9, 9, .92);
+  border: 1px solid var(--line, rgba(216, 180, 90, .35));
+  color: #eae7df;
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  max-width: 80%;
+  text-align: center;
+  pointer-events: none;
+}
+.native-status.native-error { border-color: rgba(227, 75, 85, .7); color: #ffb3b8; }
+.provider-btn.native-server { border-color: rgba(67, 181, 129, .55); }
+.provider-btn.native-server.active {
+  background: rgba(67, 181, 129, .18);
+  border-color: #43b581;
+  color: #9fe8c2;
+}
+.provider-btn.native-server.active::after {
+  content: " ●";
+  font-size: 8px;
+  vertical-align: middle;
+  color: #43b581;
+}
+.stream-player:fullscreen .native-player { position: static; height: calc(100vh - 64px); }
