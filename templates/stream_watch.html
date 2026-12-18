@@ -5,17 +5,26 @@
 <section class="watch-page stream-watch">
   <a class="back-link" href="{{ url_for('stream') }}">← Back to search</a>
 
-  <div class="player-shell stream-player">
+  <div class="player-shell stream-player" id="streamPlayerShell">
+    {# sandbox blocks the embed from opening ad popups/tabs or navigating
+       this page (allow-popups and allow-top-navigation are deliberately
+       omitted) — the "tap video → ad closes the app" fix. #}
     <iframe id="streamFrame" src="{{ players[0].url if players else '' }}" title="{{ title }} player"
-      allow="autoplay; fullscreen; picture-in-picture; encrypted-media; picture-in-picture; scripts; same-origin; forms"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media; scripts; same-origin; forms"
       allowfullscreen referrerpolicy="origin" loading="eager"></iframe>
     <div class="player-toolbar">
+      <span class="servers-label" title="English-audio titles play in English by default">SERVERS · EN</span>
       <div class="player-providers" id="playerProviders">
         {% for p in players %}
         <button type="button" class="provider-btn{% if loop.first %} active{% endif %}" data-url="{{ p.url }}" data-key="{{ p.key }}">{{ p.label }}</button>
         {% endfor %}
       </div>
-      <button type="button" class="provider-btn share-btn" id="shareBtn" title="Copy shareable link">Share link</button>
+      <div class="player-tools">
+        <span class="shield-chip" title="The player is sandboxed: ad popups and tab redirects are blocked">🛡 Ads blocked</span>
+        <button type="button" class="provider-btn" id="fullscreenBtn" title="Enlarge the screen">⛶ Fullscreen</button>
+        <button type="button" class="provider-btn share-btn" id="shareBtn" title="Copy shareable link">Share link</button>
+      </div>
     </div>
   </div>
   <script id="providerTemplates" type="application/json">{{ providers_meta|tojson }}</script>

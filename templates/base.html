@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="theme-{{ user_theme }} corners-{{ user_corners }}" style="{{ theme_style }}">
 <header class="topbar">
   <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">D</span><span>DIVA<span class="gold">MAX</span><small>MOVIES</small></span></a>
   <nav class="main-nav">

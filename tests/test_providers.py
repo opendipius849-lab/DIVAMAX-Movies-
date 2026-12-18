@@ -179,11 +179,16 @@ check("valid id", embeds.valid_imdb_id("tt0133093"))
 check("invalid id", not embeds.valid_imdb_id("ttabc;drop"))
 check("invalid id 2", not embeds.valid_imdb_id("../../etc/passwd"))
 movies = embeds.embed_urls(embeds.DEFAULT_PROVIDERS, "movie", "tt0133093")
+check("five english servers", len(movies) == 5, len(movies))
 check("movie urls", movies[0]["url"] == "https://vidsrc.su/embed/movie/tt0133093"
-      and movies[1]["url"] == "https://www.2embed.cc/embed/tt0133093")
+      and movies[1]["url"] == "https://vidsrc.to/embed/movie/tt0133093"
+      and movies[3]["url"] == "https://embed.su/embed/movie/tt0133093"
+      and movies[4]["url"] == "https://www.2embed.cc/embed/tt0133093")
+check("server labels", movies[0]["label"].startswith("Server 1") and movies[4]["label"].startswith("Server 5"))
 tv = embeds.embed_urls(embeds.DEFAULT_PROVIDERS, "tv", "tt0944947", season=2, episode=5)
 check("tv urls", tv[0]["url"] == "https://vidsrc.su/embed/tv/tt0944947/2/5"
-      and tv[1]["url"] == "https://www.2embed.cc/embedtv/tt0944947&s=2&e=5")
+      and tv[2]["url"] == "https://vidsrc.xyz/embed/tv/tt0944947/2/5"
+      and tv[4]["url"] == "https://www.2embed.cc/embedtv/tt0944947&s=2&e=5")
 check("bad id -> no urls", embeds.embed_urls(embeds.DEFAULT_PROVIDERS, "movie", "nope") == [])
 
 # ---------------- pagination window (react usePagination port) ------------

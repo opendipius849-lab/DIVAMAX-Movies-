@@ -100,9 +100,24 @@ ADMIN / MONITORING FIXES
   database engine, TMDB/OMDB key status, provider list and quick
   actions.
 
+PLAYER, SETTINGS & ADMIN POLISH
+- Ad-popup fix: the stream iframe is sandboxed (allow-scripts,
+  allow-same-origin, allow-forms, allow-presentation only) so embeds
+  cannot open ad tabs or navigate the DIVAMAX page — "tap video → ad
+  closes the app" is blocked, with a visible 🛡 Ads blocked chip.
+- Five English servers in the player toolbar (SERVERS · EN):
+  Vidsrc, Vidsrc.to, Vidsrc.xyz, Embed.su, 2Embed.
+- Full-screen button (⛶ Fullscreen) enlarges the player natively;
+  the watch page is widened to 1560px.
+- Settings now actually apply: base.html renders
+  <body class="theme-… corners-…" style="--gold:…"> from the saved
+  preference; light / OLED themes and sharp corners have real CSS.
+- "Add licensed movie" page (/admin/movies/new) reworked with clear
+  licensing guidance for content you own or are licensed to stream.
+
 TESTING
-./venv/bin/python tests/test_providers.py   (42 checks)
-./venv/bin/python tests/test_routes.py      (69 checks)
+./venv/bin/python tests/test_providers.py   (44 checks)
+./venv/bin/python tests/test_routes.py      (82 checks)
 
 =======================================================================
 STREAMING & BROWSE UPGRADE (integrated from four open-source repos)

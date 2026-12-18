@@ -101,6 +101,12 @@ check("2embed fallback", "https://www.2embed.cc/embed/tt0133093" in html)
 check("provider templates json", "providerTemplates" in html and "{id}" in html)
 check("humanised title", "The Matrix" in html)
 check("disclaimer", "does not host" in html)
+check("iframe sandbox blocks ads", 'sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"' in html
+      and "allow-popups" not in html and "allow-top-navigation" not in html)
+check("english servers label", "SERVERS · EN" in html)
+check("five server buttons", html.count("provider-btn") >= 6)  # 5 servers + fullscreen/share helpers
+check("fullscreen button", 'id="fullscreenBtn"' in html)
+check("ads-blocked shield", "Ads blocked" in html)
 
 resp = client.get("/stream/tt0944947?type=tv&season=2&episode=5")
 html = resp.get_data(as_text=True)
@@ -204,6 +210,27 @@ check("admin button in top bar", "admin-nav-btn" in html and "/admin" in html)
 resp = client.get("/settings")
 html = resp.get_data(as_text=True)
 check("settings admin banner", "admin-banner" in html and "Open admin dashboard" in html)
+
+# settings must actually apply (body classes + accent vars)
+resp = client.post("/settings", data={"theme": "oled", "accent": "red", "corners": "sharp"},
+                   follow_redirects=True)
+html = resp.get_data(as_text=True)
+check("settings saved flash", "appearance settings have been saved" in html)
+check("theme applied to body", 'class="theme-oled corners-sharp"' in html)
+check("accent applied to body", "--gold:#e34b55" in html)
+resp = client.get("/")
+check("theme persists on home", 'class="theme-oled corners-sharp"' in resp.get_data(as_text=True))
+client.post("/settings", data={"theme": "light", "accent": "gold", "corners": "soft"},
+            follow_redirects=True)
+resp = client.get("/")
+check("light theme applied", 'class="theme-light corners-soft"' in resp.get_data(as_text=True))
+
+# licensed movie add page
+resp = client.get("/admin/movies/new")
+html = resp.get_data(as_text=True)
+check("add licensed movie page", resp.status_code == 200 and "Add your licensed movie" in html)
+check("licensing guidance", "licensed to stream" in html)
+check("admin button wording", "Add licensed movie" in client.get("/admin").get_data(as_text=True))
 
 client.post("/logout", follow_redirects=True)
 
