@@ -283,3 +283,25 @@
   padding: 9px 11px; font-size: 13px; border-radius: 3px; outline: none; cursor: pointer;
 }
 .sort-control select:focus { border-color: var(--gold); }
+
+/* ---------- enlarged player + server toolbar ---------- */
+.stream-watch { max-width: 1560px; }
+.stream-player iframe { width: 100%; aspect-ratio: 16/9; min-height: 320px; }
+.player-toolbar { gap: 12px; }
+.servers-label {
+  font-size: 9px; letter-spacing: 2px; font-weight: 800; color: var(--gold);
+  border: 1px solid var(--line); padding: 6px 9px; white-space: nowrap;
+}
+.player-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shield-chip {
+  font-size: 10px; color: #9bd29b; background: #1b2b1c;
+  border: 1px solid #536d43; padding: 6px 10px; white-space: nowrap;
+}
+#fullscreenBtn { font-size: 14px; }
+.stream-player:fullscreen { background: #000; display: flex; flex-direction: column; justify-content: center; }
+.stream-player:fullscreen iframe { max-height: calc(100vh - 64px); }
+@media (max-width: 700px) {
+  .stream-watch { padding-left: 8px; padding-right: 8px; }
+  .player-toolbar { flex-wrap: wrap; justify-content: center; }
+  .servers-label { order: -1; width: 100%; text-align: center; }
+}

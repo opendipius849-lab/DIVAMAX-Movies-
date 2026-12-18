@@ -186,6 +186,26 @@
     });
   }
 
+  // Enlarge the screen — native fullscreen on the player shell.
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+  const playerShell = document.getElementById("streamPlayerShell");
+  if (fullscreenBtn && playerShell) {
+    fullscreenBtn.addEventListener("click", function () {
+      try {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+        } else if (playerShell.requestFullscreen) {
+          playerShell.requestFullscreen();
+        } else if (playerShell.webkitRequestFullscreen) {
+          playerShell.webkitRequestFullscreen();
+        }
+      } catch (e) { /* browser refused — ignore */ }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      fullscreenBtn.textContent = document.fullscreenElement ? "✕ Exit" : "⛶ Fullscreen";
+    });
+  }
+
   /* ------------------------------------------------------------------ *
    * Episode list (series) — fetch from DIVAMAX /api/fmdb/episodes       *
    * ------------------------------------------------------------------ */

@@ -64,13 +64,31 @@ def embed_urls(providers, media_type, imdb_id, season=1, episode=1):
 DEFAULT_PROVIDERS = [
     {
         "key": "vidsrc",
-        "label": "Vidsrc",
+        "label": "Server 1 · Vidsrc",
         "movie": "https://vidsrc.su/embed/movie/{id}",
         "tv": "https://vidsrc.su/embed/tv/{id}/{s}/{e}",
     },
     {
+        "key": "vidsrcto",
+        "label": "Server 2 · Vidsrc.to",
+        "movie": "https://vidsrc.to/embed/movie/{id}",
+        "tv": "https://vidsrc.to/embed/tv/{id}/{s}/{e}",
+    },
+    {
+        "key": "vidsrcxyz",
+        "label": "Server 3 · Vidsrc.xyz",
+        "movie": "https://vidsrc.xyz/embed/movie/{id}",
+        "tv": "https://vidsrc.xyz/embed/tv/{id}/{s}/{e}",
+    },
+    {
+        "key": "embedsu",
+        "label": "Server 4 · Embed.su",
+        "movie": "https://embed.su/embed/movie/{id}",
+        "tv": "https://embed.su/embed/tv/{id}/{s}/{e}",
+    },
+    {
         "key": "2embed",
-        "label": "2Embed",
+        "label": "Server 5 · 2Embed",
         "movie": "https://www.2embed.cc/embed/{id}",
         "tv": "https://www.2embed.cc/embedtv/{id}&s={s}&e={e}",
     },

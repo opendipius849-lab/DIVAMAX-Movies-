@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit' if movie else 'Add' }} Movie — DIVAMAX{% endblock %}
 {% block content %}
-<section class="form-page"><a class="back-link" href="{{ url_for('admin') }}">← Admin dashboard</a><div class="form-panel"><span class="eyebrow">CATALOGUE MANAGEMENT</span><h1>{{ 'Edit movie' if movie else 'Add a movie' }}</h1>
+<section class="form-page"><a class="back-link" href="{{ url_for('admin') }}">← Admin dashboard</a><div class="form-panel"><span class="eyebrow">LICENSED CONTENT</span><h1>{{ 'Edit movie' if movie else 'Add your licensed movie' }}</h1>
+{% if not movie %}<p class="form-intro">Add a film <strong>you own or are licensed to stream</strong>. Paste your own hosted video URL (MP4/HLS) — it plays in the DIVAMAX player with resume-progress tracking. Use the TMDB finder below to auto-fill the poster, description and backdrop.</p>{% endif %}
 <div class="tmdb-tools"><label>Find movie details and posters<input id="tmdbTitle" type="search" value="{{ movie.title if movie else '' }}" placeholder="Type a movie title"></label><button type="button" class="btn btn-outline" id="tmdbSearch">Find with TMDB</button><p id="tmdbStatus" class="field-help">Optional: set TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN in your existing Render environment to enable automatic posters and metadata.</p><div id="tmdbResults" class="tmdb-results"></div></div>
 <form method="post" class="form-stack" id="movieForm">
 <label>Movie title *<input id="movieTitle" name="title" required value="{{ movie.title if movie else '' }}" placeholder="Enter movie title"></label>
