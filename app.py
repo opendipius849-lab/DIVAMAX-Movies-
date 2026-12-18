@@ -16,6 +16,15 @@ from flask_login import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
+# Provider clients ported from the reference open-source repos:
+#   services.imdb_suggest  <- pulkitpareek18/netflix        (IMDb instant search)
+#   services.yts           <- JohnMwendwa/react-movies-app   (YTS catalogue)
+#   services.fmdb          <- TelegramPlayground/Free-Movie-Series-DB-API
+#   services.omdb          <- jayrambhia/MovieRatings        (OMDb ratings)
+#   services.embeds        <- pulkitpareek18/netflix         (PLAYER_CONFIG)
+from services import embeds, fmdb, imdb_suggest, omdb, yts
+from services.http_json import ProviderError
+
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-before-deploying")
 database_url = os.environ.get("DATABASE_URL", "sqlite:///divamax.db")
@@ -591,6 +600,165 @@ def free_movie_detail(identifier):
             flash("We could not load this film from the free archive. Please try again.", "warning")
             return redirect(url_for("free_movies"))
     return render_template("free_movie.html", movie=item)
+
+
+# ---------------------------------------------------------------------------
+# BROWSE: YTS catalogue ported from JohnMwendwa/react-movies-app
+# (list/search via list_movies.json, detail via movie_details.json).
+# ---------------------------------------------------------------------------
+def _pagination_window(current, total, width=5):
+    """Page list with ellipsis markers — port of the React usePagination hook."""
+    if total <= 1:
+        return []
+    current = max(1, min(current, total))
+    if total <= width:
+        return list(range(1, total + 1))
+    half = width // 2
+    start = max(1, current - half)
+    end = min(total, start + width - 1)
+    start = max(1, end - width + 1)
+    window = list(range(start, end + 1))
+    if start > 1:
+        window.insert(0, "…")
+    if end < total:
+        window.append("…")
+    return window
+
+
+@app.route("/browse")
+def browse():
+    q = request.args.get("q", "").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except (TypeError, ValueError):
+        page = 1
+    data = {"movies": [], "page": 1, "total": 0, "limit": yts.LIST_PAGE_SIZE}
+    error = None
+    try:
+        data = yts.list_movies(page=page, query_term=q)
+    except ProviderError:
+        error = "The movie catalogue is temporarily unavailable. Please try again shortly."
+    total_pages = max(1, -(-data["total"] // data["limit"])) if data["total"] else 1
+    return render_template(
+        "browse.html",
+        movies=data["movies"],
+        q=q,
+        page=data["page"],
+        total=data["total"],
+        total_pages=total_pages,
+        window=_pagination_window(data["page"], total_pages),
+        error=error,
+    )
+
+
+@app.route("/browse/movie/<int:movie_id>")
+def browse_movie(movie_id):
+    try:
+        movie = yts.movie_details(movie_id)
+    except ProviderError:
+        flash("This title could not be loaded right now. Please try again shortly.", "warning")
+        return redirect(url_for("browse"))
+    if not movie or not movie.get("imdb_code"):
+        flash("No streaming information is available for this title yet.", "warning")
+        return redirect(url_for("browse"))
+    return render_template("browse_movie.html", movie=movie)
+
+
+# ---------------------------------------------------------------------------
+# STREAM: search + embedded player ported from pulkitpareek18/netflix
+# (IMDb suggestion search, PLAYER_CONFIG vidsrc/2embed players, shareable
+# ?type=&season=&episode= URLs, episode picker) enriched with FM-DB metadata.
+# ---------------------------------------------------------------------------
+@app.route("/stream")
+def stream():
+    return render_template("stream.html")
+
+
+@app.route("/stream/<imdb_id>")
+def stream_watch(imdb_id):
+    if not embeds.valid_imdb_id(imdb_id):
+        abort(404)
+    media_type = request.args.get("type", "movie")
+    media_type = media_type if media_type in ("movie", "tv") else "movie"
+    try:
+        season = max(1, int(request.args.get("season", 1) or 1))
+    except (TypeError, ValueError):
+        season = 1
+    try:
+        episode = max(1, int(request.args.get("episode", 1) or 1))
+    except (TypeError, ValueError):
+        episode = 1
+
+    players = embeds.embed_urls(embeds.DEFAULT_PROVIDERS, media_type, imdb_id, season, episode)
+
+    info = None
+    try:
+        info = fmdb.title_info(imdb_id)
+    except ProviderError:
+        info = None
+
+    trailer = ""
+    try:
+        trailer = fmdb.trailer_url(imdb_id)
+    except ProviderError:
+        trailer = ""
+
+    ratings = omdb.get_movie_info_by_id(imdb_id) if omdb.available() else None
+
+    query_title = (request.args.get("title") or "").replace("_", " ").strip()
+    title = (info or {}).get("title") or query_title or imdb_id
+    poster = (info or {}).get("image") or ""
+    if not poster:
+        try:
+            poster = fmdb.poster_url(imdb_id)
+        except ProviderError:
+            poster = ""
+
+    return render_template(
+        "stream_watch.html",
+        imdb_id=imdb_id,
+        media_type=media_type,
+        season=season,
+        episode=episode,
+        players=players,
+        providers_meta=embeds.DEFAULT_PROVIDERS,
+        info=info,
+        trailer=trailer,
+        ratings=ratings,
+        title=title,
+        poster=poster,
+    )
+
+
+@app.get("/api/imdb-search")
+def api_imdb_search():
+    """Server-side proxy for the IMDb suggestion API used by the netflix repo."""
+    q = request.args.get("q", "").strip()
+    if not q:
+        return {"ok": True, "results": []}
+    try:
+        results = imdb_suggest.search(q)
+    except ProviderError:
+        return {"ok": False, "results": [], "error": "IMDb search is temporarily unavailable."}, 502
+    return {"ok": True, "results": results}
+
+
+@app.get("/api/fmdb/episodes")
+def api_fmdb_episodes():
+    """Season episode list from the Free Movie Series DB (no API key needed)."""
+    imdb_id = request.args.get("tt", "")
+    if not embeds.valid_imdb_id(imdb_id):
+        return {"ok": False, "episodes": [], "error": "Invalid IMDb id."}, 400
+    try:
+        lsn = max(1, int(request.args.get("lsn", 1) or 1))
+    except (TypeError, ValueError):
+        lsn = 1
+    try:
+        episodes = fmdb.season_episodes(imdb_id, lsn)
+    except ProviderError:
+        return {"ok": False, "episodes": [], "error": "Episode list unavailable."}, 502
+    return {"ok": True, "episodes": episodes, "season": lsn}
+
 
 def initialize_app():
     with app.app_context():

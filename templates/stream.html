@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Stream Movies — DIVAMAX{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='stream.css') }}">
+
+<section class="stream-hero">
+  <div class="stream-hero-copy">
+    <span class="eyebrow">DIVAMAX STREAM</span>
+    <h1>Search anything. <span class="gold">Press play.</span></h1>
+    <p>Type a movie, series or anime title — pick a result and watch it in the DIVAMAX player. Shareable links included.</p>
+  </div>
+  <div class="stream-searchbar" role="search">
+    <input type="search" id="streamSearchInput" placeholder="Search any Movie / Webseries / Anime" aria-label="Search titles to stream" autocomplete="off" value="{{ request.args.get('q', '') }}">
+    <button type="button" id="streamSearchButton">Search</button>
+  </div>
+</section>
+
+<div id="streamPlayerHint" class="stream-player-hint" hidden>
+  <p>Pick a title below — the player opens on its own page so you can share the link.</p>
+</div>
+
+<section class="section stream-results-section">
+  <div class="section-heading">
+    <div><span class="eyebrow">RESULTS</span><h2 id="streamResultsTitle">Start typing to search</h2></div>
+    <span class="secure-label">IMDB SEARCH</span>
+  </div>
+  <div id="streamStatus" class="stream-status" aria-live="polite"></div>
+  <div id="streamResults" class="stream-results"></div>
+  <div class="stream-empty" id="streamEmpty">
+    <div class="empty-icon">✦</div>
+    <h3>Ready when you are</h3>
+    <p>Search above, or jump straight into the <a href="{{ url_for('browse') }}">YTS catalogue</a> for rated picks with trailers.</p>
+  </div>
+</section>
+
+<section class="section stream-info">
+  <div class="archive-notice">
+    <strong>How it works:</strong> DIVAMAX searches IMDb instantly, then opens your title in a third-party embed player (Vidsrc / 2Embed) on its own shareable page.
+    DIVAMAX does not host or upload any video files — playback and availability are controlled by the player provider.
+    <em>Stream responsibly.</em>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='stream.js') }}"></script>
+{% endblock %}
