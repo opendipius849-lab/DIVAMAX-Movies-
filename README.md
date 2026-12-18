@@ -47,3 +47,75 @@ DEPLOY
 5. Test /free-movies and Admin → Add Movie → Find with TMDB (after setting the key).
 
 If deployment fails, do not delete the database. Send the Render log and we can fix the code while keeping the existing data.
+
+=======================================================================
+STREAMING & BROWSE UPGRADE (integrated from four open-source repos)
+=======================================================================
+
+The app now streams movies in the browser and adds a rated, searchable
+catalogue. Useful files and logic were taken from these repositories:
+
+1) https://github.com/pulkitpareek18/netflix
+   - IMDb instant-search (v3.sg.media-imdb.com/suggestion) — now proxied
+     server-side at /api/imdb-search (no CORS proxy needed).
+   - PLAYER_CONFIG embed players (Vidsrc + 2Embed) for movies and series.
+   - Shareable stream URLs, 500ms debounced search, hover-expand result
+     cards, episode picking.
+   - PWA files: static/sw.js, static/manifest.json, static/icons/*.
+   Files: services/imdb_suggest.py, services/embeds.py, static/stream.js,
+   static/stream.css (cards/search), static/sw.js, static/manifest.json.
+
+2) https://github.com/JohnMwendwa/react-movies-app
+   - YTS catalogue API: list_movies.json (grid + search + pagination) and
+     movie_details.json (details, trailer, qualities).
+   - MovieCard rating overlay, debounced search, pagination window,
+     loading skeletons — ported from the React components to server
+     templates + vanilla JS.
+   Files: services/yts.py, templates/browse.html, templates/browse_movie.html,
+   static/browse.js.
+
+3) https://github.com/TelegramPlayground/Free-Movie-Series-DB-API
+   - Free key-less FM-DB / IMDbOT REST API (imdb.iamidiotareyoutoo.com):
+     /search?q=, /search?tt=&lsn= (details + season episodes), /photo/{id},
+     /media/{id} (trailer).
+   - Powers stream-page metadata, posters, trailers and series episode
+     lists.
+   Files: services/fmdb.py, /api/fmdb/episodes route.
+
+4) https://github.com/jayrambhia/MovieRatings
+   - OMDb ratings client ported from the app's Retrofit MovieApi
+     (search, info by id/title, season episodes, multi-source Ratings).
+   - Optional: set OMDB_API_KEY (free at http://www.omdbapi.com/apikey.aspx)
+     in Render → Environment to show the ratings panel on stream pages.
+     Without a key the panel is simply hidden.
+   Files: services/omdb.py.
+
+NEW PAGES
+- /browse          YTS catalogue: search, ratings overlay, pagination.
+- /browse/movie/N  Details: synopsis, trailer, qualities, Watch now.
+- /stream          Instant IMDb search landing page.
+- /stream/<ttid>   Embedded player with provider switcher, share link,
+                   series season/episode picker, metadata and ratings.
+                   Shareable: /stream/tt0133093?type=movie or
+                   /stream/tt0944947?type=tv&season=1&episode=1
+- /api/imdb-search, /api/fmdb/episodes (JSON endpoints).
+
+NEW FILES
+- services/            __init__.py, http_json.py, embeds.py,
+                       imdb_suggest.py, yts.py, fmdb.py, omdb.py
+- templates/           browse.html, browse_movie.html, stream.html,
+                       stream_watch.html
+- static/              stream.css, stream.js, browse.js, sw.js,
+                       manifest.json, icons/*
+- tests/               test_providers.py, test_routes.py (offline test
+                       suites; run with ./venv/bin/python tests/...)
+
+PLAYBACK RESPONSIBILITY
+DIVAMAX does not host, upload or store any video file. Stream pages embed
+third-party players (Vidsrc / 2Embed); availability and content are
+controlled by those providers. The admin video_url field remains for
+content you own or are licensed to stream. Stream responsibly.
+
+TESTING
+./venv/bin/python tests/test_providers.py   (42 checks)
+./venv/bin/python tests/test_routes.py      (45 checks)

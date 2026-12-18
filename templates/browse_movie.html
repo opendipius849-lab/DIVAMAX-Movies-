@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title_english }} — DIVAMAX Browse{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='stream.css') }}">
+<section class="detail-hero" style="{% if movie.background %}background-image:linear-gradient(90deg,#090909 5%,rgba(9,9,9,.84) 55%,rgba(9,9,9,.4)),url('{{ movie.background }}');{% endif %}">
+  <div class="detail-layout">
+    <div class="detail-poster">{% if movie.poster %}<img src="{{ movie.poster }}" alt="{{ movie.title }} poster">{% else %}<div class="poster-placeholder"><span>DIVAMAX</span><b>{{ movie.title }}</b></div>{% endif %}</div>
+    <div class="detail-copy">
+      <span class="eyebrow">YTS CATALOGUE</span>
+      <h1>{{ movie.title_english }}</h1>
+      <div class="meta">
+        <span>{{ movie.year or 'Year TBA' }}</span>
+        <span>{{ '%.1f'|format(movie.rating) if movie.rating is not none else 'NR' }}/10</span>
+        <span>{{ movie.runtime ~ ' min' if movie.runtime else 'Runtime TBA' }}</span>
+        {% if movie.language %}<span>{{ movie.language|upper }}</span>{% endif %}
+      </div>
+      {% if movie.genres %}<p class="genre-line">{{ movie.genres|join(' / ') }}</p>{% endif %}
+      <p>{{ movie.description_full or movie.summary or movie.synopsis or 'More information about this movie will be added soon.' }}</p>
+      <div class="button-row">
+        <a class="btn btn-gold" href="{{ url_for('stream_watch', imdb_id=movie.imdb_code, type='movie', title=movie.title_english|replace(' ', '_')) }}">▶ Watch now</a>
+        {% if movie.yt_trailer_code %}
+        <a class="btn btn-outline" href="https://www.youtube.com/watch?v={{ movie.yt_trailer_code }}" target="_blank" rel="noopener">Watch trailer ↗</a>
+        {% endif %}
+        <a class="btn btn-outline" href="https://www.imdb.com/title/{{ movie.imdb_code }}/" target="_blank" rel="noopener">IMDb ↗</a>
+        <a class="btn btn-outline" href="{{ url_for('browse') }}">← Back to browse</a>
+      </div>
+      {% if movie.votes %}<p class="note">{{ movie.votes }} votes on YTS · {{ movie.like_count or 0 }} likes</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+{% if movie.torrents %}
+<section class="section">
+  <div class="section-heading"><div><span class="eyebrow">AVAILABLE QUALITIES</span><h2>Download options</h2></div><span class="secure-label">YTS RELEASES</span></div>
+  <div class="quality-row">
+    {% for t in movie.torrents %}
+    <div class="quality-chip">
+      <strong>{{ t.quality }} <em>{{ t.type|upper }}</em></strong>
+      <span>{{ t.size }}{% if t.seed is not none %} · {{ t.seed }} seeds{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="note">Quality info shown for reference. Use “Watch now” to stream this title in the DIVAMAX player.</p>
+</section>
+{% endif %}
+
+{% if movie.yt_trailer_code %}
+<section class="section trailer-section">
+  <div class="section-heading"><div><span class="eyebrow">TRAILER</span><h2>Watch the trailer</h2></div></div>
+  <div class="archive-player">
+    <iframe src="https://www.youtube.com/embed/{{ movie.yt_trailer_code }}" title="{{ movie.title }} trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

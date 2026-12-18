@@ -1,0 +1,203 @@
+/* DIVAMAX stream & browse styles.
+   Card grid, hover-expand results and search bar are adapted from
+   pulkitpareek18/netflix `style.css` (.search-container / .result /
+   .result:hover / .hoverClass), re-themed to the DIVAMAX palette.
+   Browse grid extras port the react-movies-app overlay-card look. */
+
+/* ---------- stream landing ---------- */
+.stream-hero {
+  padding: 60px clamp(18px, 6vw, 90px) 25px;
+  background:
+    radial-gradient(ellipse at 82% 15%, rgba(216,180,90,.14), transparent 45%),
+    linear-gradient(110deg, #17130a, #090909 70%);
+  display: grid;
+  gap: 28px;
+  justify-items: start;
+}
+.stream-hero-copy h1 {
+  font: 800 clamp(32px, 5vw, 56px)/1.06 Manrope, sans-serif;
+  letter-spacing: -1.5px;
+  margin: 12px 0;
+}
+.stream-hero-copy p { color: #c0bbaf; font-size: 13px; max-width: 560px; line-height: 1.75; margin: 0; }
+.stream-searchbar { display: flex; gap: 10px; width: min(100%, 640px); }
+.stream-searchbar input {
+  flex: 1; min-width: 0; padding: 14px 16px; font-size: 15px;
+  background: #11110f; border: 1px solid #393326; color: var(--text);
+  border-radius: 3px; outline: none;
+}
+.stream-searchbar input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(216,180,90,.15); }
+.stream-searchbar button {
+  padding: 13px 26px; border: 0; border-radius: 3px; cursor: pointer;
+  background: linear-gradient(135deg, var(--gold2), #b88b32);
+  color: #17130a; font-weight: 800; font-size: 13px;
+}
+.stream-searchbar button:hover { filter: brightness(1.1); }
+.stream-player-hint { padding: 0 clamp(18px, 6vw, 90px); color: var(--muted); font-size: 12px; }
+.stream-status { color: var(--gold2); font-size: 13px; min-height: 18px; margin-bottom: 14px; }
+
+/* Result cards — hover-expand behaviour from .result / .result:hover */
+.stream-results {
+  display: flex; flex-wrap: wrap; gap: 18px;
+  justify-content: center; align-items: flex-start;
+}
+.stream-card {
+  width: 170px; overflow: hidden; border: 1px solid rgba(255,255,255,.1);
+  background: #141310; border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35);
+  transition: width .35s, box-shadow .35s, border-color .35s;
+  display: block;
+}
+.stream-card:hover {
+  width: 205px;
+  border-color: var(--gold);
+  box-shadow: 0 10px 34px rgba(0,0,0,.55);
+}
+.stream-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; background: #17150f; }
+.stream-card .poster-placeholder { aspect-ratio: 2/3; }
+.stream-card-info { padding: 10px 11px 12px; display: grid; gap: 4px; position: relative; }
+.stream-card-info h3 {
+  margin: 0; font: 700 13px/1.25 Manrope, sans-serif; color: #f2efe6;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.stream-card:hover .stream-card-info h3 { color: var(--gold2); }
+.stream-card-info p { margin: 0; font-size: 11px; color: var(--muted); }
+.stream-card-kind {
+  position: absolute; top: -26px; left: 8px;
+  background: rgba(9,9,9,.82); color: var(--gold2);
+  font-size: 9px; letter-spacing: 1.5px; font-weight: 800;
+  padding: 4px 7px; border: 1px solid rgba(216,180,90,.35);
+}
+.stream-empty { text-align: center; padding: 45px 15px; color: var(--muted); }
+.stream-empty h3 { font: 700 19px Manrope; color: var(--text); margin: 12px 0 6px; }
+.stream-empty p { font-size: 13px; }
+.stream-empty a { color: var(--gold); }
+.stream-info { padding-top: 0; }
+
+/* ---------- watch page additions ---------- */
+.stream-player iframe { width: 100%; aspect-ratio: 16/9; display: block; border: 0; background: #000; }
+.player-toolbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 10px 12px; background: #0d0d0b; border-top: 1px solid rgba(255,255,255,.07);
+  flex-wrap: wrap;
+}
+.player-providers { display: flex; gap: 8px; flex-wrap: wrap; }
+.provider-btn {
+  background: transparent; border: 1px solid var(--line); color: var(--gold2);
+  font-size: 11px; font-weight: 700; padding: 7px 13px; border-radius: 3px; cursor: pointer;
+  transition: .2s;
+}
+.provider-btn:hover { background: rgba(216,180,90,.12); }
+.provider-btn.active { background: var(--gold); color: #17130a; border-color: var(--gold); }
+.share-btn { border-style: dashed; }
+.imdb-id { letter-spacing: 1px; color: var(--muted); }
+
+.stream-meta-grid {
+  display: grid; grid-template-columns: 160px minmax(0, 1fr) 230px;
+  gap: 26px; margin-top: 30px; align-items: start;
+}
+.stream-meta-grid:has(> .stream-poster:only-child),
+.stream-meta-grid:not(:has(.ratings-panel)) { grid-template-columns: 160px minmax(0, 1fr); }
+.stream-poster { border: 1px solid var(--line); overflow: hidden; aspect-ratio: 2/3; background: #17150f; }
+.stream-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stream-plot { color: #c0bbaf; font-size: 14px; line-height: 1.8; margin: 0 0 14px; }
+.stream-sub { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 6px 0; }
+.stream-sub strong { color: #d5cbb2; }
+.ratings-panel { background: var(--panel); border: 1px solid var(--line); padding: 18px; display: grid; gap: 10px; }
+.ratings-main { display: flex; align-items: baseline; gap: 8px; }
+.ratings-main strong { font: 800 34px Manrope; color: var(--gold); }
+.ratings-main span { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+.ratings-row { display: flex; justify-content: space-between; font-size: 12px; color: #d0cabb; border-top: 1px solid rgba(255,255,255,.06); padding-top: 8px; }
+.ratings-row b { color: var(--gold2); }
+
+/* ---------- episode panel ---------- */
+.episode-panel { margin-top: 24px; border: 1px solid var(--line); background: #0f0f0d; padding: 16px; }
+.episode-season-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.episode-season-row label { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.episode-season-row select,
+.episode-season-row input {
+  background: #11110f; border: 1px solid #393326; color: var(--text);
+  padding: 8px 10px; border-radius: 3px; font-size: 13px; outline: none;
+}
+.episode-season-row input { width: 76px; }
+.episode-season-row select:focus, .episode-season-row input:focus { border-color: var(--gold); }
+.episode-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.episode-loading { color: var(--muted); font-size: 12px; padding: 8px 0; }
+.episode-chip {
+  display: grid; gap: 3px; text-align: left; min-width: 132px;
+  background: #161512; border: 1px solid rgba(255,255,255,.09);
+  color: var(--text); padding: 8px 10px; border-radius: 3px;
+  font-size: 12px; font-weight: 800; cursor: pointer; transition: .15s;
+}
+.episode-chip span { font-weight: 400; font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.episode-chip:hover { border-color: var(--gold); }
+.episode-chip.selected { background: rgba(216,180,90,.16); border-color: var(--gold); color: var(--gold2); }
+.stream-disclaimer { margin-top: 26px; }
+
+/* ---------- browse ---------- */
+.browse-count { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+.browse-count span + span { color: var(--gold2); }
+.browse-card .poster { overflow: hidden; }
+.card-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; text-align: center;
+  background: rgba(10,10,8,.86); opacity: 0; transition: opacity .25s; padding: 10px;
+}
+.browse-card .poster:hover .card-overlay { opacity: 1; }
+.overlay-star { color: #f2d78d; font-size: 26px; }
+.overlay-rating { font: 800 17px Manrope; color: #fff; }
+.overlay-genre { font-size: 10px; color: #c9c3b4; letter-spacing: 1px; }
+.overlay-cta {
+  margin-top: 8px; background: var(--gold); color: #17130a;
+  font-size: 10px; font-weight: 800; padding: 6px 12px; letter-spacing: .5px;
+}
+.browse-pagination { gap: 8px; flex-wrap: wrap; }
+.browse-pagination .page-num,
+.browse-pagination .page-current,
+.browse-pagination .page-ellipsis {
+  min-width: 34px; padding: 8px 10px; text-align: center; font-size: 12px;
+  border: 1px solid rgba(255,255,255,.12); display: inline-block;
+}
+.browse-pagination .page-num { color: #d0cabb; }
+.browse-pagination .page-num:hover { border-color: var(--gold); color: var(--gold2); }
+.browse-pagination .page-current { background: var(--gold); border-color: var(--gold); color: #17130a; font-weight: 800; }
+.browse-pagination .page-ellipsis { border: 0; color: var(--muted); }
+
+/* skeletons — HomePageSkeleton port */
+.browse-skeleton .sk-poster {
+  aspect-ratio: 2/3; background: linear-gradient(100deg, #17150f 30%, #221f16 50%, #17150f 70%);
+  background-size: 200% 100%; animation: sk-shimmer 1.2s infinite linear; border: 1px solid rgba(216,180,90,.1);
+}
+.browse-skeleton .sk-line {
+  height: 12px; margin-top: 10px; background: linear-gradient(100deg, #17150f 30%, #221f16 50%, #17150f 70%);
+  background-size: 200% 100%; animation: sk-shimmer 1.2s infinite linear;
+}
+.browse-skeleton .sk-line.short { width: 55%; }
+@keyframes sk-shimmer { to { background-position: -200% 0; } }
+
+.genre-line { color: var(--gold2); font-size: 12px; letter-spacing: 1px; margin: -8px 0 14px; }
+.quality-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.quality-chip {
+  background: var(--panel); border: 1px solid var(--line);
+  padding: 13px 17px; display: grid; gap: 5px; min-width: 150px;
+}
+.quality-chip strong { font: 800 15px Manrope; color: var(--gold2); }
+.quality-chip strong em { font-style: normal; font-size: 10px; color: var(--muted); margin-left: 4px; }
+.quality-chip span { font-size: 11px; color: var(--muted); }
+.trailer-section { padding-top: 10px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .stream-meta-grid,
+  .stream-meta-grid:not(:has(.ratings-panel)) { grid-template-columns: 130px minmax(0, 1fr); }
+  .ratings-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .stream-hero { padding-top: 38px; }
+  .stream-searchbar { flex-direction: column; }
+  .stream-card { width: 44vw; }
+  .stream-card:hover { width: 48vw; }
+  .stream-meta-grid { grid-template-columns: 105px minmax(0, 1fr); gap: 15px; }
+  .stream-poster { grid-column: 1; }
+  .episode-chip { min-width: 110px; }
+}

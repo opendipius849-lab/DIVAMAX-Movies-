@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — DIVAMAX Stream{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='stream.css') }}">
+<section class="watch-page stream-watch">
+  <a class="back-link" href="{{ url_for('stream') }}">← Back to search</a>
+
+  <div class="player-shell stream-player">
+    <iframe id="streamFrame" src="{{ players[0].url if players else '' }}" title="{{ title }} player"
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media; picture-in-picture; scripts; same-origin; forms"
+      allowfullscreen referrerpolicy="origin" loading="eager"></iframe>
+    <div class="player-toolbar">
+      <div class="player-providers" id="playerProviders">
+        {% for p in players %}
+        <button type="button" class="provider-btn{% if loop.first %} active{% endif %}" data-url="{{ p.url }}" data-key="{{ p.key }}">{{ p.label }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" class="provider-btn share-btn" id="shareBtn" title="Copy shareable link">Share link</button>
+    </div>
+  </div>
+  <script id="providerTemplates" type="application/json">{{ providers_meta|tojson }}</script>
+
+  <div class="watch-heading">
+    <div>
+      <span class="eyebrow">{{ 'NOW PLAYING — SERIES' if media_type == 'tv' else 'NOW PLAYING' }}</span>
+      <h1>{{ title }}</h1>
+      <p>
+        {% if info and info.year %}{{ info.year }} · {% endif %}
+        {% if media_type == 'tv' %}Season {{ season }}, Episode {{ episode }}{% else %}Movie{% endif %}
+        {% if info and info.rating %} · IMDb {{ info.rating }}/10{% endif %}
+        · <span class="imdb-id">{{ imdb_id }}</span>
+      </p>
+    </div>
+    <span class="secure-label">DIVAMAX PLAYER</span>
+  </div>
+
+  {% if media_type == 'tv' %}
+  <div class="episode-panel" id="episodePanel">
+    <div class="episode-season-row">
+      <label for="seasonSelect">Season</label>
+      <select id="seasonSelect" aria-label="Choose season">
+        {% for s in range(1, 26) %}<option value="{{ s }}" {% if s == season %}selected{% endif %}>Season {{ s }}</option>{% endfor %}
+      </select>
+      <label for="episodeInput">Episode</label>
+      <input type="number" id="episodeInput" min="1" max="300" value="{{ episode }}" aria-label="Episode number">
+      <button type="button" class="btn btn-outline btn-small" id="episodeGo">Play episode</button>
+    </div>
+    <div class="episode-list" id="episodeList" data-imdb="{{ imdb_id }}" data-season="{{ season }}" data-episode="{{ episode }}" data-type="{{ media_type }}" data-title="{{ title }}">
+      <div class="episode-loading">Loading episode list…</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="stream-meta-grid">
+    {% if poster %}
+    <div class="stream-poster"><img src="{{ poster }}" alt="{{ title }} poster" onerror="this.parentElement.hidden=true"></div>
+    {% endif %}
+    <div class="stream-copy">
+      {% if info %}
+        {% if info.plot %}<p class="stream-plot">{{ info.plot }}</p>{% endif %}
+        <div class="meta">
+          {% if info.year %}<span>{{ info.year }}</span>{% endif %}
+          {% if info.genres %}<span>{{ info.genres }}</span>{% endif %}
+          {% if info.runtime %}<span>{{ info.runtime }}</span>{% endif %}
+          {% if info.rated %}<span>{{ info.rated }}</span>{% endif %}
+        </div>
+        {% if info.actors %}<p class="stream-sub"><strong>Cast:</strong> {{ info.actors }}</p>{% endif %}
+        {% if info.director %}<p class="stream-sub"><strong>Director:</strong> {{ info.director }}</p>{% endif %}
+        <a class="text-link" href="{{ info.url or 'https://www.imdb.com/title/' ~ imdb_id ~ '/' }}" target="_blank" rel="noopener">View on IMDb ↗</a>
+      {% else %}
+        <p class="stream-plot">Metadata for this title is unavailable right now — the player above still works.</p>
+      {% endif %}
+    </div>
+    {% if ratings %}
+    <aside class="ratings-panel">
+      <span class="eyebrow">RATINGS — OMDb</span>
+      <div class="ratings-main"><strong>{{ ratings.imdb_rating or '—' }}</strong><span>IMDb</span></div>
+      {% for r in ratings.ratings %}
+      <div class="ratings-row"><span>{{ r.source }}</span><b>{{ r.value }}</b></div>
+      {% endfor %}
+      {% if ratings.ratings|length == 0 and not ratings.imdb_rating %}<p class="stream-sub">No ratings returned.</p>{% endif %}
+    </aside>
+    {% endif %}
+  </div>
+
+  {% if trailer %}
+  <p class="note"><a class="text-link" href="{{ trailer }}" target="_blank" rel="noopener">Watch the official trailer ↗</a></p>
+  {% endif %}
+
+  <div class="archive-notice stream-disclaimer">
+    <strong>Playback note:</strong> this page embeds third-party players (Vidsrc / 2Embed). DIVAMAX does not host, store or upload any video file.
+    If one player errors or buffers, switch providers with the buttons under the player — exactly as the original open-source player suggests.
+    <em>Stream responsibly.</em>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='stream.js') }}"></script>
+{% endblock %}
