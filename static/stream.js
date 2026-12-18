@@ -121,7 +121,9 @@
       imdb: list ? list.dataset.imdb : null,
       season: seasonSel ? parseInt(seasonSel.value, 10) || 1 : 1,
       episode: episodeInp ? parseInt(episodeInp.value, 10) || 1 : 1,
-      title: list ? list.dataset.title : ""
+      title: list
+        ? list.dataset.title
+        : ((document.querySelector(".watch-heading h1") || {}).textContent || "").trim()
     };
   }
 
@@ -149,6 +151,10 @@
   }
 
   function loadEpisodeIntoPlayer(state) {
+    if (nativeActive) {
+      startNative(state); // MovieDB selected: re-resolve for the new episode
+      return;
+    }
     if (!frame) return;
     const key = activeProviderKey();
     let chosen = providerTemplates.find((p) => p.key === key) || providerTemplates[0];
@@ -165,6 +171,11 @@
       providerButtons.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       const state = currentEpisodeState();
+      if (btn.dataset.native === "moviedb") {
+        startNative(state); // Synthetiq MovieDB: native <video>, no iframe
+        return;
+      }
+      stopNative(); // back to an embedded server
       if (state.type === "tv") {
         loadEpisodeIntoPlayer(state); // switch provider, keep the episode
       } else {
@@ -173,6 +184,159 @@
       }
     });
   });
+
+  /* ------------------------------------------------------------------ *
+   * Native MovieDB server (Synthetiq module port):
+   *  /api/modules/play -> HLS master URL, played in a plain <video>
+   *  via vendored hls.js. No iframe, no ads; subtitles proxied through
+   *  DIVAMAX with a host allowlist. Falls back to the iframe servers
+   *  with a visible status message on any failure.
+   * ------------------------------------------------------------------ */
+  const nativeVideo = document.getElementById("nativePlayer");
+  const nativeStatus = document.getElementById("nativeStatus");
+  let nativeActive = false;
+  let nativeHls = null;
+  let hlsPromise = null;
+  let nativeToken = 0; // guards against out-of-order responses
+
+  function setNativeStatus(message, isError) {
+    if (!nativeStatus) return;
+    if (!message) {
+      nativeStatus.hidden = true;
+      nativeStatus.textContent = "";
+      nativeStatus.classList.remove("native-error");
+      return;
+    }
+    nativeStatus.hidden = false;
+    nativeStatus.textContent = message;
+    nativeStatus.classList.toggle("native-error", !!isError);
+  }
+
+  function loadHlsLibrary() {
+    if (nativeVideo && nativeVideo.canPlayType("application/vnd.apple.mpegurl")) {
+      return Promise.resolve(null); // Safari plays HLS natively
+    }
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (!hlsPromise) {
+      hlsPromise = new Promise(function (resolve, reject) {
+        const script = document.createElement("script");
+        script.src = "/static/hls.min.js";
+        script.onload = function () { resolve(window.Hls || null); };
+        script.onerror = function () { reject(new Error("hls.js failed to load")); };
+        document.head.appendChild(script);
+      });
+    }
+    return hlsPromise;
+  }
+
+  function clearSubtitles() {
+    if (!nativeVideo) return;
+    Array.from(nativeVideo.querySelectorAll("track")).forEach(function (t) { t.remove(); });
+  }
+
+  function addSubtitles(subs) {
+    if (!nativeVideo || !Array.isArray(subs)) return;
+    subs.slice(0, 8).forEach(function (sub) {
+      if (!sub || !sub.url) return;
+      const track = document.createElement("track");
+      track.kind = "subtitles";
+      track.label = sub.label || "Subtitle";
+      track.srclang = "en";
+      track.src = "/api/modules/sub?url=" + encodeURIComponent(sub.url);
+      nativeVideo.appendChild(track);
+    });
+  }
+
+  function revertToIframe(state) {
+    stopNative();
+    const fallback = providerButtons.find(function (b) { return b.dataset.url; });
+    if (!fallback) return;
+    providerButtons.forEach(function (b) { b.classList.remove("active"); });
+    fallback.classList.add("active");
+    if (state && state.type === "tv") {
+      loadEpisodeIntoPlayer(state);
+    } else if (fallback.dataset.url) {
+      frame.src = fallback.dataset.url;
+    }
+  }
+
+  function stopNative() {
+    nativeToken += 1; // cancel any in-flight resolve
+    nativeActive = false;
+    if (nativeHls) {
+      try { nativeHls.destroy(); } catch (e) { /* already gone */ }
+      nativeHls = null;
+    }
+    if (nativeVideo) {
+      try { nativeVideo.pause(); } catch (e) { /* ignore */ }
+      nativeVideo.removeAttribute("src");
+      nativeVideo.load();
+      nativeVideo.hidden = true;
+      clearSubtitles();
+    }
+    setNativeStatus("");
+    if (frame) frame.hidden = false;
+  }
+
+  async function startNative(state) {
+    if (!nativeVideo) return;
+    const token = ++nativeToken;
+    nativeActive = true;
+    if (frame) frame.hidden = true;
+    nativeVideo.hidden = false;
+    setNativeStatus("MovieDB: resolving an ad-free stream…");
+    try {
+      const params = new URLSearchParams({
+        kind: state.type === "tv" ? "tv" : "movie",
+        title: state.title || "",
+        season: String(state.season || 1),
+        episode: String(state.episode || 1)
+      });
+      const response = await fetch("/api/modules/play?" + params.toString());
+      const data = await response.json();
+      if (token !== nativeToken) return; // user switched servers already
+      if (!data.ok || !data.url) throw new Error(data.error || "resolve failed");
+
+      const Hls = await loadHlsLibrary();
+      if (token !== nativeToken) return;
+
+      clearSubtitles();
+      addSubtitles(data.subs);
+
+      if (Hls && Hls.isSupported()) {
+        nativeHls = new Hls({ enableWorker: true, lowLatencyMode: false });
+        nativeHls.loadSource(data.url);
+        nativeHls.attachMedia(nativeVideo);
+        nativeHls.on(Hls.Events.ERROR, function (_event, detail) {
+          if (!detail || !detail.fatal || token !== nativeToken) return;
+          setNativeStatus(
+            "MovieDB stream could not start (" + (detail.type || "media error") +
+            ") — pick another server below.",
+            true
+          );
+        });
+      } else if (nativeVideo.canPlayType("application/vnd.apple.mpegurl")) {
+        nativeVideo.src = data.url;
+      } else {
+        throw new Error("this browser cannot play HLS");
+      }
+
+      setNativeStatus("");
+      nativeVideo.play().catch(function () { /* autoplay blocked — controls are visible */ });
+      syncUrl(state);
+    } catch (err) {
+      if (token !== nativeToken) return;
+      setNativeStatus(
+        "MovieDB is unavailable right now (" + (err && err.message ? err.message : "network") +
+        ") — switch to another server.",
+        true
+      );
+      // Keep the error visible for a moment, then fall back to an iframe server.
+      setTimeout(function () {
+        if (token === nativeToken && nativeActive) revertToIframe(state);
+      }, 2600);
+    }
+  }
 
   if (shareBtn) {
     shareBtn.addEventListener("click", async function () {

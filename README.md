@@ -115,9 +115,32 @@ PLAYER, SETTINGS & ADMIN POLISH
 - "Add licensed movie" page (/admin/movies/new) reworked with clear
   licensing guidance for content you own or are licensed to stream.
 
+SYNTHETIQ MODULES — FIT SOURCES (kas021/Synthetiq-Modules)
+- The fit-module catalogue for DIVAMAX (English & original-audio
+  Movies & TV + Documentaries) is snapshotted in data/synthetiq_fit.json
+  with icons bundled under static/icons/modules/ — nothing is fetched
+  from third-party CDNs at runtime (raw.githubusercontent is not used).
+- New Sources page (/modules, also in the top nav) presents the six
+  selected modules: YFlix, Alpha-Movies, DocumentaryArea, MovieDB,
+  Movy and X-Stream — with version, category, purpose, language and the
+  latest changelog note. Language-mismatched (DE/IT/ES/AR) and
+  anime/manga/music modules were excluded on purpose.
+- MovieDB is ported natively (services/synthetiq.py): server-side title
+  discovery on moviedb.wiki + one-call resolve on api.vidlove.cc with the
+  module's exact header fingerprint, played in a plain <video> through
+  vendored hls.js (static/hls.min.js) — the first server on every watch
+  page is now "★ MovieDB · ad-free" (no iframe, no ad popups).
+- API: /api/modules/search, /api/modules/play (search-by-title -> HLS
+  master + subtitles), /api/modules/sub (subtitle proxy with a host
+  allowlist — vidlove.cc / vidzen.fun / moviedb.wiki only, WebVTT/SRT
+  content check, 2 MB cap).
+- Failures are graceful: if MovieDB is unreachable the watch page shows
+  a status message and falls back to the five embedded servers.
+
 TESTING
 ./venv/bin/python tests/test_providers.py   (44 checks)
 ./venv/bin/python tests/test_routes.py      (82 checks)
+./venv/bin/python tests/test_synthetiq.py   (64 checks)
 
 =======================================================================
 STREAMING & BROWSE UPGRADE (integrated from four open-source repos)

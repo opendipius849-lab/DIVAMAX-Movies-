@@ -6,6 +6,10 @@
   <a class="back-link" href="{{ url_for('stream') }}">← Back to search</a>
 
   <div class="player-shell stream-player" id="streamPlayerShell">
+    {# Native MovieDB player (Synthetiq module port): plain <video> + hls.js,
+       no iframe, no ads. Hidden until the user picks the MovieDB server. #}
+    <video id="nativePlayer" class="native-player" controls playsinline preload="metadata" hidden></video>
+    <div id="nativeStatus" class="native-status" hidden></div>
     {# sandbox blocks the embed from opening ad popups/tabs or navigating
        this page (allow-popups and allow-top-navigation are deliberately
        omitted) — the "tap video → ad closes the app" fix. #}
@@ -16,8 +20,10 @@
     <div class="player-toolbar">
       <span class="servers-label" title="English-audio titles play in English by default">SERVERS · EN</span>
       <div class="player-providers" id="playerProviders">
+        <button type="button" class="provider-btn native-server" data-native="moviedb" data-key="moviedb"
+                title="Native Synthetiq MovieDB stream — no iframe, no ads">★ MovieDB · ad-free</button>
         {% for p in players %}
-        <button type="button" class="provider-btn{% if loop.first %} active{% endif %}" data-url="{{ p.url }}" data-key="{{ p.key }}">{{ p.label }}</button>
+        <button type="button" class="provider-btn" data-url="{{ p.url }}" data-key="{{ p.key }}">{{ p.label }}</button>
         {% endfor %}
       </div>
       <div class="player-tools">
@@ -97,8 +103,11 @@
   {% endif %}
 
   <div class="archive-notice stream-disclaimer">
-    <strong>Playback note:</strong> this page embeds third-party players (Vidsrc / 2Embed). DIVAMAX does not host, store or upload any video file.
-    If one player errors or buffers, switch providers with the buttons under the player — exactly as the original open-source player suggests.
+    <strong>Playback note:</strong> the ★ MovieDB server plays a native ad-free stream
+    (Synthetiq module port) — if it errors, the other servers embed third-party players
+    (Vidsrc / 2Embed). DIVAMAX does not host, store or upload any video file.
+    If one player errors or buffers, switch providers with the buttons under the player —
+    exactly as the original open-source player suggests.
     <em>Stream responsibly.</em>
   </div>
 </section>

@@ -22,7 +22,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 #   services.fmdb          <- TelegramPlayground/Free-Movie-Series-DB-API
 #   services.omdb          <- jayrambhia/MovieRatings        (OMDb ratings)
 #   services.embeds        <- pulkitpareek18/netflix         (PLAYER_CONFIG)
-from services import embeds, fmdb, imdb_suggest, omdb, yts
+from services import embeds, fmdb, imdb_suggest, omdb, synthetiq, yts
 from services.http_json import ProviderError
 
 app = Flask(__name__)
@@ -889,6 +889,73 @@ def api_fmdb_episodes():
     except ProviderError:
         return {"ok": False, "episodes": [], "error": "Episode list unavailable."}, 502
     return {"ok": True, "episodes": episodes, "season": lsn}
+
+
+# ---------------------------------------------------------------------------
+# SYNTHETIQ MODULES: fit-module catalogue (kas021/Synthetiq-Modules) shown on
+# /modules, plus the MovieDB module ported to a native ad-free player
+# (services/synthetiq.py). The browser only ever talks to DIVAMAX.
+# ---------------------------------------------------------------------------
+@app.route("/modules")
+def modules():
+    catalogue = synthetiq.fit_modules()
+    return render_template(
+        "modules.html",
+        catalogue=catalogue,
+        module_list=catalogue.get("modules", []),
+        source_url=catalogue.get("source", ""),
+    )
+
+
+@app.get("/api/modules/search")
+def api_modules_search():
+    """Title discovery on MovieDB (moviedb.wiki), server-side."""
+    q = request.args.get("q", "").strip()
+    if not q:
+        return {"ok": True, "results": []}
+    try:
+        return {"ok": True, "results": synthetiq.search_titles(q)}
+    except ProviderError:
+        return {"ok": False, "results": [],
+                "error": "MovieDB search is temporarily unavailable."}, 502
+
+
+@app.get("/api/modules/play")
+def api_modules_play():
+    """Resolve one playable MovieDB stream (HLS + subtitles) for the player."""
+    kind = request.args.get("kind", "movie")
+    kind = kind if kind in ("movie", "tv") else "movie"
+    title = request.args.get("title", "").strip()[:180]
+    tmdb_id = request.args.get("id", "").strip()[:12]
+    try:
+        season = max(1, int(request.args.get("season", 1) or 1))
+    except (TypeError, ValueError):
+        season = 1
+    try:
+        episode = max(1, int(request.args.get("episode", 1) or 1))
+    except (TypeError, ValueError):
+        episode = 1
+    if not title and not tmdb_id:
+        return {"ok": False, "error": "A title or TMDB id is required."}, 400
+    try:
+        resolved = synthetiq.play(kind, title, tmdb_id, season, episode)
+    except ProviderError as exc:
+        return {"ok": False, "error": str(exc)[:200] or "MovieDB is unavailable."}, 502
+    return {"ok": True, **resolved}
+
+
+@app.get("/api/modules/sub")
+def api_modules_sub():
+    """Serve a subtitle file through DIVAMAX (host-allowlisted, WebVTT only)."""
+    url = request.args.get("url", "").strip()
+    if not synthetiq.sub_proxy_allowed(url):
+        return {"ok": False, "error": "Subtitle host is not allowed."}, 400
+    try:
+        text = synthetiq.fetch_subtitle(url)
+    except ProviderError as exc:
+        return {"ok": False, "error": str(exc)[:200] or "Subtitle unavailable."}, 502
+    return text, 200, {"Content-Type": "text/vtt; charset=utf-8",
+                       "Cache-Control": "public, max-age=3600"}
 
 
 def initialize_app():
