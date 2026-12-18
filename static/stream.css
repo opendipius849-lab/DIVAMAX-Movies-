@@ -175,6 +175,18 @@
 .browse-skeleton .sk-line.short { width: 55%; }
 @keyframes sk-shimmer { to { background-position: -200% 0; } }
 
+/* home dashboard trending row */
+.card-watch {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 9px; padding: 6px 11px;
+  background: linear-gradient(135deg, var(--gold2), #b88b32);
+  color: #17130a; font-size: 10px; font-weight: 800; letter-spacing: .5px;
+}
+.card-watch:hover { filter: brightness(1.1); }
+.trending-fallback { grid-column: 1 / -1; }
+.home-trending { padding-top: 40px; }
+.home-trending-grid { min-height: 120px; }
+
 .genre-line { color: var(--gold2); font-size: 12px; letter-spacing: 1px; margin: -8px 0 14px; }
 .quality-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .quality-chip {

@@ -91,6 +91,10 @@ catalogue. Useful files and logic were taken from these repositories:
    Files: services/omdb.py.
 
 NEW PAGES
+- Home dashboard: "Trending now" row of live YTS titles (server-rendered
+  when YTS is reachable, otherwise filled browser-side by static/home.js
+  using the same direct list_movies.json call as react-movies-app), each
+  card linking to details and a one-click ▶ Watch player link.
 - /browse          YTS catalogue: search, ratings overlay, pagination.
 - /browse/movie/N  Details: synopsis, trailer, qualities, Watch now.
 - /stream          Instant IMDb search landing page.
@@ -105,7 +109,7 @@ NEW FILES
                        imdb_suggest.py, yts.py, fmdb.py, omdb.py
 - templates/           browse.html, browse_movie.html, stream.html,
                        stream_watch.html
-- static/              stream.css, stream.js, browse.js, sw.js,
+- static/              stream.css, stream.js, browse.js, home.js, sw.js,
                        manifest.json, icons/*
 - tests/               test_providers.py, test_routes.py (offline test
                        suites; run with ./venv/bin/python tests/...)

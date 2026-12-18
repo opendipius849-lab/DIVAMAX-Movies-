@@ -51,6 +51,46 @@
   {% endif %}
 </section>
 
+<link rel="stylesheet" href="{{ url_for('static', filename='stream.css') }}">
+<section class="section home-trending" aria-label="Trending movies">
+  <div class="section-heading">
+    <div><span class="eyebrow">STREAM INSTANTLY</span><h2>Trending now</h2></div>
+    <a class="text-link" href="{{ url_for('browse') }}">View all →</a>
+  </div>
+  <div class="movie-grid browse-grid home-trending-grid" id="homeTrendingGrid"{% if not trending %} data-autofill="1"{% endif %}>
+    {% if trending %}
+      {% for movie in trending %}
+      <article class="movie-card browse-card">
+        <a class="poster" href="{{ url_for('browse_movie', movie_id=movie.id) }}">
+          {% if movie.poster %}<img src="{{ movie.poster }}" alt="{{ movie.title }} poster" loading="lazy">{% else %}<div class="poster-placeholder"><span>DIVAMAX</span><b>{{ movie.title }}</b></div>{% endif %}
+          <span class="poster-tag">{{ movie.year or 'YTS' }}</span>
+          <span class="card-overlay">
+            <span class="overlay-star">✦</span>
+            <span class="overlay-rating">{{ '%.1f'|format(movie.rating) if movie.rating is not none else 'NR' }} / 10</span>
+            {% for g in movie.genres[:3] %}<span class="overlay-genre">{{ g }}</span>{% endfor %}
+            <span class="overlay-cta">View details</span>
+          </span>
+        </a>
+        <div class="movie-card-info">
+          <a class="movie-title" href="{{ url_for('browse_movie', movie_id=movie.id) }}">{{ movie.title }}</a>
+          <div class="card-meta">{{ movie.year or 'Year TBA' }} <span>•</span> {{ movie.genres[0] if movie.genres else 'Movie' }}</div>
+          {% if movie.imdb_code %}<a class="card-watch" href="{{ url_for('stream_watch', imdb_id=movie.imdb_code, type='movie', title=movie.title|replace(' ', '_')) }}">▶ Watch</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+      <div class="browse-skeleton"><div class="sk-poster"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+    {% endif %}
+  </div>
+</section>
+
 <section class="section home-catalogue">
   <div class="section-heading"><div><span class="eyebrow">PICK YOUR NEXT WATCH</span><h2>Explore the collection</h2></div><a class="text-link" href="{{ url_for('movies') }}">View all →</a></div>
   {% if movies %}
@@ -87,4 +127,5 @@
   restart();
 })();
 </script>
+<script src="{{ url_for('static', filename='home.js') }}"></script>
 {% endblock %}

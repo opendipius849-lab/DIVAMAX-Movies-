@@ -209,7 +209,16 @@ def inject_globals():
 def index():
     featured = Movie.query.filter_by(featured=True).order_by(Movie.created_at.desc()).first()
     movies = Movie.query.order_by(Movie.created_at.desc()).all()
-    return render_template("index.html", featured=featured, movies=movies)
+    # Live "Trending now" row for the home dashboard (YTS catalogue).
+    # Server-rendered when YTS is reachable; otherwise index.html marks the
+    # grid for a browser-side fetch (the same direct list_movies.json call
+    # JohnMwendwa/react-movies-app makes from the client).
+    trending = None
+    try:
+        trending = yts.list_movies(page=1)["movies"][:12]
+    except ProviderError:
+        trending = None
+    return render_template("index.html", featured=featured, movies=movies, trending=trending)
 
 
 @app.route("/movies")
