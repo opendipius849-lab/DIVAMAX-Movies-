@@ -3,32 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090909">
+  <meta name="theme-color" content="#08090d">
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/icon-32x32.png') }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='bingebang.css') }}">
 </head>
 <body class="theme-{{ user_theme }} corners-{{ user_corners }}" style="{{ theme_style }}">
 <header class="topbar">
-  <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">D</span><span>DIVA<span class="gold">MAX</span><small>MOVIES</small></span></a>
-  <nav class="main-nav">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="DIVAMAX home">
+    <span class="brand-mark">D</span>
+    <span>DIVA<span class="gold">MAX</span><small>MOVIES</small></span>
+  </a>
+  <nav class="main-nav" aria-label="Main navigation">
     <a href="{{ url_for('index') }}">Home</a>
-    <a href="{{ url_for('browse') }}">Browse</a>
-    <a href="{{ url_for('stream') }}">Stream</a>
+    <a href="{{ url_for('browse') }}">Explore</a>
     <a href="{{ url_for('movies') }}">Movies</a>
+    <a href="{{ url_for('stream') }}">Search &amp; Stream</a>
     <a href="{{ url_for('free_movies') }}">Free Movies</a>
     <a href="{{ url_for('modules') }}">Sources</a>
     {% if current_user.is_authenticated %}
-      <a href="{{ url_for('watchlist') }}">My List</a>
+      <a href="{{ url_for('watchlist') }}">My Space</a>
       <a href="{{ url_for('profile') }}">Profile</a>
       <a href="{{ url_for('settings') }}">Settings</a>
       {% if current_user.is_admin %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
     {% endif %}
   </nav>
   <div class="nav-actions">
-    <a class="search-link" href="{{ url_for('movies') }}">⌕</a>
+    <a class="search-link" href="{{ url_for('stream') }}" aria-label="Search">⌕</a>
     {% if current_user.is_authenticated %}
       {% if current_user.is_admin %}<a class="btn btn-gold btn-small admin-nav-btn" href="{{ url_for('admin') }}">⚙ Admin</a>{% endif %}
       <span class="welcome">Hi, {{ current_user.username }}</span>
@@ -49,7 +53,7 @@
 </main>
 <footer class="footer">
   <a class="brand brand-footer" href="{{ url_for('index') }}"><span class="brand-mark">D</span><span>DIVA<span class="gold">MAX</span><small>MOVIES</small></span></a>
-  <p>Movies, stories, and entertainment in one place.</p>
+  <p>Discover movies, explore stories, and keep your watchlist in one place.</p>
   <small>© {{ 2026 }} DIVAMAX Movies. Stream responsibly.</small>
   <small class="powered">Powered by Pius Tech</small>
 </footer>
@@ -58,12 +62,10 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register({{ url_for('static', filename='sw.js')|tojson }})
-        .then(function (registration) { console.log("DIVAMAX service worker:", registration.scope); })
         .catch(function (error) { console.log("Service worker registration failed:", error); });
     });
   }
 </script>
 {% block scripts %}{% endblock %}
 </body>
-  </html>
-  
+</html>
