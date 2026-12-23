@@ -228,32 +228,19 @@ html = resp.get_data(as_text=True)
 check("/modules 200", resp.status_code == 200)
 check("fit modules rendered", all(name in html for name in names), names)
 check("source link rendered", "Synthetiq-Modules" in html)
-check("MovieDB in-player badge", "In player" in html and "Watch ad-free" in html)
+check("modules not offered as playable", "In player" not in html and "Watch ad-free" not in html)
 check("icons referenced locally", "/static/icons/modules/" in html)
 check("nav has Sources", 'href="/modules"' in client.get("/").get_data(as_text=True))
 
 print("modules api:")
-resp = client.get("/api/modules/play")
-check("play without title 400", resp.status_code == 400 and not resp.get_json()["ok"])
+def boom(*a, **k):
+    raise AssertionError("resolver must not run in free-only mode")
+
 
 original_play = synthetiq.play
-synthetiq.play = lambda kind, title, tmdb_id, season, episode: {
-    "url": "https://dl.vidlove.cc/hls/x/master.m3u8", "label": "1080p",
-    "subs": [{"label": "English", "url": "https://dl.vidlove.cc/subs/x.vtt"}],
-    "tmdb_id": "603", "kind": kind, "matched_title": title,
-}
-resp = client.get("/api/modules/play?kind=movie&title=The+Matrix")
-payload = resp.get_json()
-check("play ok", resp.status_code == 200 and payload["ok"])
-check("play returns hls url", payload["url"].endswith("master.m3u8"))
-check("play returns subs", payload["subs"][0]["label"] == "English")
-
-def boom(*a, **k):
-    raise ProviderError("moviedb search failed: timed out")
-
 synthetiq.play = boom
-resp = client.get("/api/modules/play?title=Anything")
-check("play provider error -> 502", resp.status_code == 502 and not resp.get_json()["ok"])
+resp = client.get("/api/modules/play?kind=movie&title=The+Matrix")
+check("play disabled -> 410", resp.status_code == 410 and not resp.get_json()["ok"])
 synthetiq.play = original_play
 
 original_search = synthetiq.search_titles
@@ -275,20 +262,6 @@ resp = client.get("/api/modules/sub?url=" + quote("https://dl.vidlove.cc/subs/a.
 check("sub served as vtt", resp.status_code == 200 and "text/vtt" in resp.headers.get("Content-Type", "")
       and resp.get_data(as_text=True).startswith("WEBVTT"))
 synthetiq.fetch_subtitle = original_fetch_sub
-
-# ---------------- watch page integration ----------------------------------
-print("watch page wiring:")
-resp = client.get("/stream/tt0133093?type=movie&title=The_Matrix")
-html = resp.get_data(as_text=True)
-check("native video element", 'id="nativePlayer"' in html)
-check("MovieDB server button", 'data-native="moviedb"' in html and "MovieDB · ad-free" in html)
-check("status element", 'id="nativeStatus"' in html)
-js = client.get("/static/stream.js").get_data(as_text=True)
-check("stream.js calls /api/modules/play", "/api/modules/play" in js)
-check("stream.js loads vendored hls.js", "/static/hls.min.js" in js)
-check("vendored hls.js exists", os.path.exists(
-    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "hls.min.js")))
-check("iframe servers still first fallback", "providerTemplates" in html and "iframe" in html)
 
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

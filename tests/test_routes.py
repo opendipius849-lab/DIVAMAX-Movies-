@@ -1,6 +1,6 @@
 """Route-level tests with fixture-backed providers.
 
-Patches the provider modules' fetch_json so browse/stream pages render with
+Patches the provider modules' fetch_json so browse pages render with
 realistic upstream payloads even though external APIs are unreachable from
 this sandbox.  Run: ./venv/bin/python tests/test_routes.py
 """
@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as divamax  # noqa: E402
-from services import fmdb, imdb_suggest, omdb, yts  # noqa: E402
+from services import fmdb, imdb_suggest, yts  # noqa: E402
 
 PASS = 0
 FAIL = 0
@@ -85,61 +85,65 @@ patch(yts, {"status": "error"})
 resp = client.get("/browse/movie/42")
 check("detail failure redirects", resp.status_code == 302)
 
-# ---------------- stream pages ----------------
+# ---------------- stream pages (retired in free-only mode) ----------------
 print("stream routes:")
 resp = client.get("/stream")
-html = resp.get_data(as_text=True)
-check("landing 200", resp.status_code == 200)
-check("search input", 'id="streamSearchInput"' in html)
-check("results container", 'id="streamResults"' in html)
+check("landing redirects to free movies", resp.status_code == 302 and resp.headers["Location"] == "/free-movies")
 
-resp = client.get("/stream/tt0133093?type=movie&title=The_Matrix")
-html = resp.get_data(as_text=True)
-check("movie watch 200", resp.status_code == 200)
-check("vidsrc player", "https://vidsrc.su/embed/movie/tt0133093" in html)
-check("2embed fallback", "https://www.2embed.cc/embed/tt0133093" in html)
-check("provider templates json", "providerTemplates" in html and "{id}" in html)
-check("humanised title", "The Matrix" in html)
-check("disclaimer", "does not host" in html)
-check("iframe sandbox blocks ads", 'sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"' in html
-      and "allow-popups" not in html and "allow-top-navigation" not in html)
-check("english servers label", "SERVERS · EN" in html)
-check("five server buttons", html.count("provider-btn") >= 6)  # 5 servers + fullscreen/share helpers
-check("fullscreen button", 'id="fullscreenBtn"' in html)
-check("ads-blocked shield", "Ads blocked" in html)
+for path in ["/stream/tt0133093?type=movie&title=The_Matrix",
+             "/stream/tt0944947?type=tv&season=2&episode=5"]:
+    resp = client.get(path)
+    check(f"{path} redirects", resp.status_code == 302 and resp.headers["Location"] == "/free-movies")
+html = client.get("/free-movies").get_data(as_text=True)
+check("free-only notice shown", "DIVAMAX is in free-only mode" in html)
+check("no third-party players", "vidsrc" not in html and "2embed" not in html)
 
-resp = client.get("/stream/tt0944947?type=tv&season=2&episode=5")
-html = resp.get_data(as_text=True)
-check("tv watch 200", resp.status_code == 200)
-check("tv player url", "https://vidsrc.su/embed/tv/tt0944947/2/5" in html)
-check("episode panel", 'id="episodePanel"' in html and "seasonSelect" in html)
-check("episode list hook", 'id="episodeList"' in html and 'data-season="2"' in html)
+# ---------------- free movies (Internet Archive) ----------------
+print("free movies:")
+PD = "http://creativecommons.org/publicdomain/mark/1.0/"
+mp4 = divamax.archive_direct_mp4
+check("largest mp4 wins, name is quoted", mp4({"files": [
+    {"name": "film_512kb.mp4", "format": "512Kb MPEG4", "size": "100"},
+    {"name": "My Film #1.mp4", "format": "h.264", "size": "900"},
+]}, "my_film") == "https://archive.org/download/my_film/My%20Film%20%231.mp4")
+check("samples rank below the film", mp4({"files": [
+    {"name": "film_sample.mp4", "format": "h.264", "size": "999"},
+    {"name": "film.mp4", "format": "h.264", "size": "1"},
+]}, "x").endswith("/film.mp4"))
+check("private, non-mp4 and unknown formats skipped", mp4({"files": [
+    {"name": "a.mp4", "format": "h.264", "private": "true"},
+    {"name": "b.ogv", "format": "Ogg Video"},
+    {"name": "c.mp4", "format": "Metadata"},
+    "junk",
+]}, "x") == "")
+check("nested paths rejected", mp4({"files": [{"name": "dir/a.mp4", "format": "h.264"}]}, "x") == "")
+check("malformed payloads tolerated", mp4(None, "x") == mp4({}, "x") == mp4({"files": None}, "x") == "")
 
-resp = client.get("/stream/not-an-id")
-check("bad id 404", resp.status_code == 404)
 
-# FM-DB info enrichment
-patch(fmdb, {"ok": True, "description": [{
-    "#TITLE": "The Matrix", "#YEAR": "1999", "#PLOT": "A hacker learns the truth.",
-    "#ACTORS": "Keanu Reeves", "#GENRES": "Action, Sci-Fi", "#RATING": "8.7",
-    "#IMG_POSTER": "https://img/m.jpg", "#RUNTIME": "136 min",
-}]})
-resp = client.get("/stream/tt0133093?type=movie")
-html = resp.get_data(as_text=True)
-check("fmdb plot rendered", "A hacker learns the truth." in html)
-check("fmdb poster", "https://img/m.jpg" in html)
-check("fmdb rating meta", "IMDb 8.7/10" in html)
+def archive_item(identifier, files, licence=PD):
+    divamax.archive_request = lambda url, timeout=12: {
+        "metadata": {"title": "Archive Film", "licenseurl": licence}, "files": files}
+    return client.get("/free-movies/" + identifier)
 
-# OMDb ratings enrichment (MovieRatings integration)
-os.environ["OMDB_API_KEY"] = "test-key"
-patch(omdb, {"Response": "True", "imdbID": "tt0133093", "Title": "The Matrix",
-             "imdbRating": "8.7", "Ratings": [
-                 {"Source": "Internet Movie Database", "Value": "8.7/10"},
-                 {"Source": "Rotten Tomatoes", "Value": "88%"}]})
-resp = client.get("/stream/tt0133093?type=movie")
+
+original_archive_request = divamax.archive_request
+resp = archive_item("has_mp4", [{"name": "film.mp4", "format": "h.264", "size": "9"}])
 html = resp.get_data(as_text=True)
-check("omdb panel", "ratings-panel" in html and "Rotten Tomatoes" in html and "88%" in html)
-os.environ.pop("OMDB_API_KEY", None)
+check("mp4 item 200", resp.status_code == 200)
+check("native player uses archive.org file", 'src="https://archive.org/download/has_mp4/film.mp4"' in html)
+check("archive embed kept as backup", 'src="https://archive.org/embed/has_mp4"' in html
+      and 'id="archiveStage" class="free-player-panel" hidden' in html)
+check("player assets linked and served", all(
+    f"/static/{name}" in html and client.get(f"/static/{name}").status_code == 200
+    for name in ("free_movie_player.js", "free_movie_player.css")))
+
+html = archive_item("no_mp4", [{"name": "film.ogv", "format": "Ogg Video"}]).get_data(as_text=True)
+check("no mp4 -> archive player only", "freeNativePlayer" not in html and 'id="nativeTab"' not in html
+      and 'id="archiveStage" class="free-player-panel" >' in html)
+resp = archive_item("bad_licence", [{"name": "film.mp4", "format": "h.264"}],
+                    "http://creativecommons.org/licenses/by-nc/4.0/")
+check("licence check still enforced", resp.status_code == 404)
+divamax.archive_request = original_archive_request
 
 # ---------------- JSON APIs ----------------
 print("api routes:")

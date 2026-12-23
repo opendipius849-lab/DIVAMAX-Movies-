@@ -1,0 +1,111 @@
+DIVAMAX BOTH-FREE PLAYBACK — app.py PATCH
+=========================================
+
+IMPORTANT
+---------
+This is a small patch, NOT a replacement app.py. Do not replace your complete
+app.py with a different snapshot. Keep your existing database configuration,
+models, login, admin routes, SECRET_KEY and DATABASE_URL unchanged.
+
+A) Add quote to the existing urllib.parse import.
+
+Find the existing import line similar to:
+    from urllib.parse import urlparse, urlencode, quote_plus
+
+Change it to:
+    from urllib.parse import urlparse, urlencode, quote_plus, quote
+
+B) Add this helper immediately before the free_movie_detail() route.
+
+    def archive_direct_mp4(payload, identifier):
+        """Return an official Internet Archive MP4 URL, if one is available."""
+        files = payload.get("files", []) if isinstance(payload, dict) else []
+        if not isinstance(files, list):
+            return ""
+        candidates = []
+        for item in files:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            fmt = str(item.get("format") or "").strip().lower()
+            if not name.lower().endswith(".mp4"):
+                continue
+            if not any(token in fmt for token in ("mpeg4", "h.264", "h264", "mpeg-4")):
+                continue
+            if item.get("private") in (True, "true", "1"):
+                continue
+            candidates.append(item)
+        if not candidates:
+            return ""
+        # Prefer a named original/source file over small derived previews.
+        candidates.sort(key=lambda row: (
+            "_thumb" in str(row.get("name", "")).lower(),
+            "sample" in str(row.get("name", "")).lower(),
+            -(int(row.get("size") or 0) if str(row.get("size") or "0").isdigit() else 0)
+        ))
+        filename = str(candidates[0].get("name") or "").strip()
+        if not filename or "/" in filename or "\\" in filename:
+            return ""
+        return (
+            "https://archive.org/download/"
+            + quote(identifier, safe="") + "/" + quote(filename, safe="")
+        )
+
+C) In free_movie_detail(), find the `item = { ... }` dictionary. Add this key
+   alongside the existing `embed_url` key:
+
+                "direct_url": archive_direct_mp4(payload, identifier),
+
+   Keep the existing `embed_url` key. Do not remove the licence check.
+
+D) Replace templates/free_movie.html with the supplied file of the same name.
+   Add the two supplied files under static/:
+       static/free_movie_player.js
+       static/free_movie_player.css
+
+E) Free-only mode: disable the old third-party resolver paths.
+   If your current app.py contains the old /stream routes, change the /stream
+   landing route to:
+
+    @app.route("/stream")
+    def stream():
+        return redirect(url_for("free_movies"))
+
+   Change the /stream/<imdb_id> route body to redirect to free catalogue too:
+
+    @app.route("/stream/<imdb_id>")
+    def stream_watch(imdb_id):
+        flash("DIVAMAX is in free-only mode. Choose a title from the free catalogue.", "info")
+        return redirect(url_for("free_movies"))
+
+   If /api/modules/play exists, disable it rather than resolving an unverified
+   source. Replace its body with:
+
+    @app.get("/api/modules/play")
+    def api_modules_play():
+        return {"ok": False, "error": "This resolver is disabled in free-only mode."}, 410
+
+   Keep /modules if you still want the informational source catalogue, but do
+   not expose its unverified modules as playable sources.
+
+WHAT THIS DOES
+--------------
+- The native DIVAMAX <video> player uses a direct MP4 file hosted by Internet
+  Archive only when the Archive metadata provides a recognised MP4 format.
+- The backup is the official Internet Archive embedded player for the same item.
+- Both options use the same item whose metadata advertises Public Domain, CC BY
+  or CC BY-SA. The original rights page is still shown for user review.
+- If no direct MP4 is available, the Archive player is shown by default.
+- No database tables, columns, accounts, or stored movie records are changed.
+
+TEST BEFORE DEPLOY
+------------------
+1. Run: python -m py_compile app.py
+2. Run your existing provider and route tests.
+3. Open /free-movies and choose an item.
+4. Test DIVAMAX player where the MP4 button is present.
+5. Switch to Internet Archive player; confirm the official embed loads.
+6. Confirm /stream redirects to /free-movies and old resolver is disabled.
+
+Do not change Render DATABASE_URL, SECRET_KEY, database/schema settings, or
+create a new database. Commit these changes to the SAME GitHub repository.
