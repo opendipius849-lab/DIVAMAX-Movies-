@@ -1,0 +1,52 @@
+DIVAMAX MOVIES — BOTH FREE PLAYBACK OPTIONS
+==========================================
+
+This is an additive playback update for the existing DIVAMAX Flask project.
+It keeps the existing database, accounts, admin, movie catalogue and Render
+service. It does not require a new database or paid video hosting.
+
+FILES IN THIS PACKAGE
+---------------------
+templates/free_movie.html       Replacement free-film detail/player page
+static/free_movie_player.js     Player switch + automatic fallback
+static/free_movie_player.css    Responsive player styling
+APP_PY_PATCH.txt                Small app.py integration instructions
+
+HOW PLAYBACK WORKS
+------------------
+1. Native DIVAMAX player: uses a direct MP4 file hosted by Internet Archive
+   when the Archive item exposes a recognised MP4 derivative.
+2. Backup player: the official Internet Archive embed for that same item.
+3. Catalogue: only shows items advertising Public Domain, CC BY or CC BY-SA
+   licence URLs. Uploader-supplied rights metadata is not a legal guarantee;
+   review the original Archive item and licence.
+4. If an item has no direct MP4, the official Archive player is used directly.
+
+INSTALL FROM ANDROID / GITHUB
+-----------------------------
+1. Open the SAME repository: opendipius849-lab/DIVAMAX-Movies-.
+2. Replace templates/free_movie.html with this package's template.
+3. Upload static/free_movie_player.js and static/free_movie_player.css.
+4. Follow APP_PY_PATCH.txt carefully to make the small app.py change.
+5. Do not replace the entire app.py unless you have confirmed it is the exact
+   current GitHub version. Your uploaded snapshots differ in route/database
+   configuration, so this package deliberately supplies a minimal patch.
+6. Do not delete unrelated files.
+7. Commit to the same repository and let the existing Render service deploy.
+
+KEEP THESE UNCHANGED
+--------------------
+- DATABASE_URL
+- SECRET_KEY
+- Existing database and schema configuration
+- User accounts and admin credentials
+- Existing Render service
+
+IMPORTANT
+---------
+The old IMDb / third-party resolver path is not a free-source guarantee.
+For strict both-free mode, follow section E in APP_PY_PATCH.txt to redirect the
+old /stream routes to /free-movies and disable the unverified resolver endpoint.
+
+If the Archive item has no usable MP4, the official Archive iframe remains the
+backup. Playback availability can vary by item, browser and region.

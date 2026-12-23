@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 from functools import wraps
-from urllib.parse import urlparse, urlencode, quote_plus
+from urllib.parse import urlparse, urlencode, quote_plus, quote
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 import json
@@ -686,6 +686,41 @@ def free_movies():
     )
 
 
+def archive_direct_mp4(payload, identifier):
+    """Return an official Internet Archive MP4 URL, if one is available."""
+    files = payload.get("files", []) if isinstance(payload, dict) else []
+    if not isinstance(files, list):
+        return ""
+    candidates = []
+    for item in files:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        fmt = str(item.get("format") or "").strip().lower()
+        if not name.lower().endswith(".mp4"):
+            continue
+        if not any(token in fmt for token in ("mpeg4", "h.264", "h264", "mpeg-4")):
+            continue
+        if item.get("private") in (True, "true", "1"):
+            continue
+        candidates.append(item)
+    if not candidates:
+        return ""
+    # Prefer a named original/source file over small derived previews.
+    candidates.sort(key=lambda row: (
+        "_thumb" in str(row.get("name", "")).lower(),
+        "sample" in str(row.get("name", "")).lower(),
+        -(int(row.get("size") or 0) if str(row.get("size") or "0").isdigit() else 0)
+    ))
+    filename = str(candidates[0].get("name") or "").strip()
+    if not filename or "/" in filename or "\\" in filename:
+        return ""
+    return (
+        "https://archive.org/download/"
+        + quote(identifier, safe="") + "/" + quote(filename, safe="")
+    )
+
+
 @app.route("/free-movies/<string:identifier>")
 def free_movie_detail(identifier):
     # IA identifiers contain only letters, digits, underscores and hyphens.
@@ -718,6 +753,7 @@ def free_movie_detail(identifier):
                 "poster_url": "https://archive.org/services/img/" + identifier,
                 "archive_url": "https://archive.org/details/" + identifier,
                 "embed_url": "https://archive.org/embed/" + identifier,
+                "direct_url": archive_direct_mp4(payload, identifier),
             }
             archive_cache_set(cache_key, item)
         except (URLError, HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
@@ -796,69 +832,19 @@ def browse_movie(movie_id):
 
 
 # ---------------------------------------------------------------------------
-# STREAM: search + embedded player ported from pulkitpareek18/netflix
-# (IMDb suggestion search, PLAYER_CONFIG vidsrc/2embed players, shareable
-# ?type=&season=&episode= URLs, episode picker) enriched with FM-DB metadata.
+# STREAM: retired in free-only mode (see APP_PY_PATCH.txt, section E). The old
+# third-party player URLs stay registered so existing links and bookmarks land
+# on the free catalogue instead of a 404.
 # ---------------------------------------------------------------------------
 @app.route("/stream")
 def stream():
-    return render_template("stream.html")
+    return redirect(url_for("free_movies"))
 
 
 @app.route("/stream/<imdb_id>")
 def stream_watch(imdb_id):
-    if not embeds.valid_imdb_id(imdb_id):
-        abort(404)
-    media_type = request.args.get("type", "movie")
-    media_type = media_type if media_type in ("movie", "tv") else "movie"
-    try:
-        season = max(1, int(request.args.get("season", 1) or 1))
-    except (TypeError, ValueError):
-        season = 1
-    try:
-        episode = max(1, int(request.args.get("episode", 1) or 1))
-    except (TypeError, ValueError):
-        episode = 1
-
-    players = embeds.embed_urls(embeds.DEFAULT_PROVIDERS, media_type, imdb_id, season, episode)
-
-    info = None
-    try:
-        info = fmdb.title_info(imdb_id)
-    except ProviderError:
-        info = None
-
-    trailer = ""
-    try:
-        trailer = fmdb.trailer_url(imdb_id)
-    except ProviderError:
-        trailer = ""
-
-    ratings = omdb.get_movie_info_by_id(imdb_id) if omdb.available() else None
-
-    query_title = (request.args.get("title") or "").replace("_", " ").strip()
-    title = (info or {}).get("title") or query_title or imdb_id
-    poster = (info or {}).get("image") or ""
-    if not poster:
-        try:
-            poster = fmdb.poster_url(imdb_id)
-        except ProviderError:
-            poster = ""
-
-    return render_template(
-        "stream_watch.html",
-        imdb_id=imdb_id,
-        media_type=media_type,
-        season=season,
-        episode=episode,
-        players=players,
-        providers_meta=embeds.DEFAULT_PROVIDERS,
-        info=info,
-        trailer=trailer,
-        ratings=ratings,
-        title=title,
-        poster=poster,
-    )
+    flash("DIVAMAX is in free-only mode. Choose a title from the free catalogue.", "info")
+    return redirect(url_for("free_movies"))
 
 
 @app.get("/api/imdb-search")
@@ -893,8 +879,7 @@ def api_fmdb_episodes():
 
 # ---------------------------------------------------------------------------
 # SYNTHETIQ MODULES: fit-module catalogue (kas021/Synthetiq-Modules) shown on
-# /modules, plus the MovieDB module ported to a native ad-free player
-# (services/synthetiq.py). The browser only ever talks to DIVAMAX.
+# /modules for information only. Stream resolution is disabled in free-only mode.
 # ---------------------------------------------------------------------------
 @app.route("/modules")
 def modules():
@@ -922,26 +907,7 @@ def api_modules_search():
 
 @app.get("/api/modules/play")
 def api_modules_play():
-    """Resolve one playable MovieDB stream (HLS + subtitles) for the player."""
-    kind = request.args.get("kind", "movie")
-    kind = kind if kind in ("movie", "tv") else "movie"
-    title = request.args.get("title", "").strip()[:180]
-    tmdb_id = request.args.get("id", "").strip()[:12]
-    try:
-        season = max(1, int(request.args.get("season", 1) or 1))
-    except (TypeError, ValueError):
-        season = 1
-    try:
-        episode = max(1, int(request.args.get("episode", 1) or 1))
-    except (TypeError, ValueError):
-        episode = 1
-    if not title and not tmdb_id:
-        return {"ok": False, "error": "A title or TMDB id is required."}, 400
-    try:
-        resolved = synthetiq.play(kind, title, tmdb_id, season, episode)
-    except ProviderError as exc:
-        return {"ok": False, "error": str(exc)[:200] or "MovieDB is unavailable."}, 502
-    return {"ok": True, **resolved}
+    return {"ok": False, "error": "This resolver is disabled in free-only mode."}, 410
 
 
 @app.get("/api/modules/sub")

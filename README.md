@@ -49,6 +49,16 @@ DEPLOY
 If deployment fails, do not delete the database. Send the Render log and we can fix the code while keeping the existing data.
 
 =======================================================================
+FREE-ONLY PLAYBACK (current behaviour — see INSTALL.txt, APP_PY_PATCH.txt)
+=======================================================================
+- /free-movies/<item> plays the Internet Archive MP4 in the DIVAMAX player,
+  with the official Archive embed as a switchable, automatic backup.
+- /stream and /stream/<imdb_id> redirect to /free-movies, and
+  /api/modules/play returns 410. The third-party servers and the MovieDB
+  player described further down are therefore switched off.
+- /modules remains as an information-only page.
+
+=======================================================================
 DASHBOARD & ADMIN UPGRADE (integrated from four more open-source repos)
 =======================================================================
 
@@ -139,8 +149,8 @@ SYNTHETIQ MODULES — FIT SOURCES (kas021/Synthetiq-Modules)
 
 TESTING
 ./venv/bin/python tests/test_providers.py   (44 checks)
-./venv/bin/python tests/test_routes.py      (82 checks)
-./venv/bin/python tests/test_synthetiq.py   (64 checks)
+./venv/bin/python tests/test_routes.py      (75 checks)
+./venv/bin/python tests/test_synthetiq.py   (53 checks)
 
 =======================================================================
 STREAMING & BROWSE UPGRADE (integrated from four open-source repos)

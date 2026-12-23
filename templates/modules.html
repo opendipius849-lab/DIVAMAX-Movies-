@@ -4,20 +4,21 @@
 <section class="modules-page">
   <header class="modules-head">
     <span class="eyebrow">SYNTHETIQ MODULES — FIT SELECTION</span>
-    <h1>Streaming sources picked for DIVAMAX</h1>
+    <h1>Module catalogue</h1>
     <p class="modules-sub">
       The English &amp; original-audio movie, TV and documentary modules from the
       <a href="{{ source_url }}" target="_blank" rel="noopener">kas021/Synthetiq-Modules</a>
       catalogue — curated for a movie-first site like this one. Language-mismatched
       and anime/manga/music modules were left out on purpose.
-      <strong>MovieDB</strong> is ported natively into the DIVAMAX player
-      (ad-free, no iframe), so it is the first server on every watch page.
+      This page is for information only: DIVAMAX is in free-only mode and does
+      not play from these sources. Watch from the
+      <a href="{{ url_for('free_movies') }}">free movies catalogue</a> instead.
     </p>
   </header>
 
   <div class="modules-grid">
     {% for m in module_list %}
-    <article class="module-card{% if m.name == 'MovieDB' %} module-featured{% endif %}">
+    <article class="module-card">
       <div class="module-top">
         {% if m.icon %}
         <img class="module-icon" src="{{ m.icon }}" alt="{{ m.name }} icon"
@@ -31,7 +32,6 @@
           <span class="module-version">v{{ m.version }}</span>
         </div>
         {% if m.recommended %}<span class="module-badge badge-reco">Recommended</span>{% endif %}
-        {% if m.name == 'MovieDB' %}<span class="module-badge badge-live">In player</span>{% endif %}
       </div>
       <div class="module-chips">
         <span class="module-chip">{{ m.category }}</span>
@@ -39,9 +39,6 @@
       </div>
       <p class="module-purpose">{{ m.purpose }}</p>
       {% if m.latest_note %}<p class="module-note">{{ m.latest_note }}</p>{% endif %}
-      {% if m.name == 'MovieDB' %}
-      <a class="btn btn-gold btn-small module-cta" href="{{ url_for('stream') }}">▶ Watch ad-free</a>
-      {% endif %}
     </article>
     {% else %}
     <p class="modules-empty">The module catalogue snapshot could not be loaded.</p>
@@ -51,11 +48,8 @@
   <footer class="modules-foot archive-notice">
     <strong>How this works:</strong> DIVAMAX ships a snapshot of the fit modules
     (icons included) at build time — nothing is fetched from third-party CDNs at runtime.
-    MovieDB's search + stream resolution are ported server-side into
-    <code>services/synthetiq.py</code> and play through a native
-    <code>&lt;video&gt;</code> (hls.js) with a sandboxed, host-allowlisted subtitle proxy.
-    The remaining modules are published upstream as signed binaries for the
-    Synthetiq Player, so they are listed here as the curated fit set.
+    The modules are published upstream for the Synthetiq Player and are listed
+    here for reference; none of them is playable on DIVAMAX.
     <em>Stream responsibly.</em>
   </footer>
 </section>
@@ -66,7 +60,6 @@
   .modules-sub a { color: var(--gold, #d8b45a); }
   .modules-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 26px; }
   .module-card { background: #121212; border: 1px solid #262626; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-  .module-card.module-featured { border-color: var(--gold, #d8b45a); box-shadow: 0 0 0 1px var(--gold, #d8b45a) inset; }
   .module-top { display: flex; align-items: center; gap: 12px; }
   .module-icon { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: #1c1c1c; flex: 0 0 auto; }
   .module-icon-fallback { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--gold, #d8b45a); font-size: 20px; }
@@ -75,14 +68,11 @@
   .module-version { color: #8d8a82; font-size: 12px; }
   .module-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; padding: 4px 8px; border-radius: 999px; }
   .badge-reco { background: rgba(216,180,90,.15); color: var(--gold, #d8b45a); border: 1px solid rgba(216,180,90,.4); }
-  .badge-live { background: rgba(67,181,129,.15); color: #6fd39f; border: 1px solid rgba(67,181,129,.45); }
   .module-chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .module-chip { font-size: 11px; background: #1c1c1c; border: 1px solid #2c2c2c; color: #a9a69d; padding: 3px 8px; border-radius: 999px; }
   .module-purpose { margin: 0; color: #d7d4cb; font-size: 14px; line-height: 1.5; }
   .module-note { margin: 0; color: #87847c; font-size: 12px; line-height: 1.5; border-left: 2px solid #2c2c2c; padding-left: 10px; }
-  .module-cta { align-self: flex-start; margin-top: 4px; }
   .modules-foot { margin-top: 28px; }
-  .modules-foot code { color: var(--gold, #d8b45a); font-size: 12px; }
   body.theme-light .module-card { background: #fff; border-color: #e6e2d8; }
   body.theme-light .modules-sub { color: #55524b; }
   body.theme-light .module-chip { background: #f4f1ea; border-color: #e6e2d8; color: #55524b; }
