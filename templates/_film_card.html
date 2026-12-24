@@ -1,0 +1,7 @@
+<article class="film-card">
+  <a href="{{ url_for('new_movie_detail', film_id=film.id) }}">
+    <span class="film-thumb">{% if film.thumb %}<img src="{{ film.thumb }}" alt="" loading="lazy" onerror="this.style.display='none'">{% endif %}<span class="film-play" aria-hidden="true">▶</span></span>
+    <span class="film-title">{{ film.title }}</span>
+  </a>
+  <div class="card-meta">{{ film.channel }}{% if film.published %} <span>•</span> {{ film.published[:10] }}{% endif %}</div>
+</article>

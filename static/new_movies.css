@@ -1,0 +1,32 @@
+/* New Movies: wide film cards, the watch page and the home row. */
+.film-groups{display:flex;gap:8px;overflow-x:auto;margin:0 0 26px;scrollbar-width:none}
+.film-groups::-webkit-scrollbar{display:none}
+.film-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:24px 16px}
+.film-section{margin-top:44px}
+.film-groups + .film-section{margin-top:0}
+.film-card{min-width:0}
+.film-card a{display:block}
+.film-row .film-card{flex:0 0 clamp(200px,19vw,260px)}
+.film-thumb{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.film-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.film-play{position:absolute;left:10px;bottom:10px;display:grid;place-items:center;width:34px;height:34px;padding-left:2px;border-radius:50%;background:rgba(8,9,13,.78);color:#fff;font-size:12px}
+.film-card a:hover .film-play,.film-card a:focus-visible .film-play{background:var(--gold);color:#17130a}
+.film-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:10px 2px 4px;font-size:13px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.film-card .card-meta{margin:0 2px}
+.film-count{color:var(--muted);font-size:13px;margin:0 0 18px}
+.film-none{margin-bottom:10px}
+.film-none h2{font-size:20px;margin:0 0 8px;overflow-wrap:anywhere}
+.film-none .text-link{text-decoration:underline}
+.film-watch{max-width:1240px;margin:0 auto}
+.film-player{position:relative;aspect-ratio:16/9;max-height:78vh;width:100%;border-radius:14px;overflow:hidden;background:#000}
+.film-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.film-watch h1{font-size:clamp(20px,2.6vw,30px);line-height:1.3;margin:22px 0 8px;overflow-wrap:anywhere}
+.film-credit{color:var(--muted);font-size:13px;margin:0 0 6px}
+.film-credit .text-link{color:var(--gold2)}
+.film-terms{color:var(--muted);font-size:12px;line-height:1.7;margin:40px 0 0}
+.film-terms a{text-decoration:underline}
+.theme-light .film-credit .text-link{color:#7a5a10}
+@media(max-width:560px){
+  .film-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+  .film-title{font-size:12px}
+}

@@ -22,7 +22,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 #   services.fmdb          <- TelegramPlayground/Free-Movie-Series-DB-API
 #   services.omdb          <- jayrambhia/MovieRatings        (OMDb ratings)
 #   services.embeds        <- pulkitpareek18/netflix         (PLAYER_CONFIG)
-from services import embeds, fmdb, imdb_suggest, omdb, synthetiq, yts
+from services import embeds, film_channels, fmdb, imdb_suggest, omdb, synthetiq, yts
 from services.http_json import ProviderError
 
 app = Flask(__name__)
@@ -309,7 +309,7 @@ def index():
         }
 
     return render_template("index.html", featured=featured, movies=movies,
-                           rows=rows, hero=hero)
+                           rows=rows, hero=hero, new_films=film_channels.highlights(18))
 
 
 @app.route("/movies")
@@ -763,6 +763,37 @@ def free_movie_detail(identifier):
 
 
 # ---------------------------------------------------------------------------
+# NEW MOVIES: full films from official YouTube channels and Blender Studio's
+# PeerTube server, played in their own embeds. See services/film_channels.py.
+# ---------------------------------------------------------------------------
+@app.route("/new-movies")
+def new_movies():
+    q = request.args.get("q", "").strip()[:90]
+    group = request.args.get("group", "")
+    if group not in film_channels.GROUPS:
+        group = ""
+    found = film_channels.films(group=group, query=q, wait=4)
+    # Show the sections when nothing was asked for, or nothing matched the search.
+    sections = film_channels.grouped(limit=12) if not found or not (q or group) else []
+    return render_template("new_movies.html", films=found, sections=sections, q=q,
+                           group=group, groups=film_channels.GROUPS)
+
+
+@app.route("/new-movies/<string:film_id>")
+def new_movie_detail(film_id):
+    try:
+        film = film_channels.find(film_id)
+    except ProviderError:
+        flash("We could not load that film right now. Please try again shortly.", "warning")
+        return redirect(url_for("new_movies"))
+    if film is None:
+        abort(404)
+    more = [f for f in film_channels.films(group=film["group"]) if f["id"] != film["id"]]
+    return render_template("new_movie.html", film=film, more=more[:12],
+                           group_label=film_channels.GROUPS[film["group"]])
+
+
+# ---------------------------------------------------------------------------
 # BROWSE: YTS catalogue ported from JohnMwendwa/react-movies-app
 # (list/search via list_movies.json, detail via movie_details.json).
 # ---------------------------------------------------------------------------
@@ -833,18 +864,18 @@ def browse_movie(movie_id):
 
 # ---------------------------------------------------------------------------
 # STREAM: retired in free-only mode (see APP_PY_PATCH.txt, section E). The old
-# third-party player URLs stay registered so existing links and bookmarks land
-# on the free catalogue instead of a 404.
+# third-party player URLs stay registered: they now search New Movies for the
+# title, so existing links, bookmarks and "Watch" buttons still lead to films.
 # ---------------------------------------------------------------------------
 @app.route("/stream")
 def stream():
-    return redirect(url_for("free_movies"))
+    return redirect(url_for("new_movies", q=request.args.get("q", "").strip()[:90] or None))
 
 
 @app.route("/stream/<imdb_id>")
 def stream_watch(imdb_id):
-    flash("DIVAMAX is in free-only mode. Choose a title from the free catalogue.", "info")
-    return redirect(url_for("free_movies"))
+    title = request.args.get("title", "").replace("_", " ").strip()[:90]
+    return redirect(url_for("new_movies", q=title or None))
 
 
 @app.get("/api/imdb-search")

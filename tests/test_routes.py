@@ -11,7 +11,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as divamax  # noqa: E402
-from services import fmdb, imdb_suggest, yts  # noqa: E402
+from services import film_channels, fmdb, imdb_suggest, yts  # noqa: E402
+
+# The channel feeds have their own tests; here the site shows its starter list.
+film_channels.refresh = lambda wait=0: None
 
 PASS = 0
 FAIL = 0
@@ -85,17 +88,17 @@ patch(yts, {"status": "error"})
 resp = client.get("/browse/movie/42")
 check("detail failure redirects", resp.status_code == 302)
 
-# ---------------- stream pages (retired in free-only mode) ----------------
+# ---------------- stream pages (retired: they now search New Movies) ----------------
 print("stream routes:")
-resp = client.get("/stream")
-check("landing redirects to free movies", resp.status_code == 302 and resp.headers["Location"] == "/free-movies")
-
-for path in ["/stream/tt0133093?type=movie&title=The_Matrix",
-             "/stream/tt0944947?type=tv&season=2&episode=5"]:
+for path, target in [
+        ("/stream", "/new-movies"),
+        ("/stream?q=Inception", "/new-movies?q=Inception"),
+        ("/stream/tt0133093?type=movie&title=The_Matrix", "/new-movies?q=The+Matrix"),
+        ("/stream/tt0944947?type=tv&season=2&episode=5", "/new-movies")]:
     resp = client.get(path)
-    check(f"{path} redirects", resp.status_code == 302 and resp.headers["Location"] == "/free-movies")
-html = client.get("/free-movies").get_data(as_text=True)
-check("free-only notice shown", "DIVAMAX is in free-only mode" in html)
+    check(f"{path} -> {target}", resp.status_code == 302 and resp.headers["Location"] == target,
+          resp.headers.get("Location"))
+html = client.get("/stream/tt0133093?type=movie&title=The_Matrix", follow_redirects=True).get_data(as_text=True)
 check("no third-party players", "vidsrc" not in html and "2embed" not in html)
 
 # ---------------- free movies (Internet Archive) ----------------
@@ -274,7 +277,7 @@ for path in ["/", "/movies", "/free-movies", "/login", "/register", "/watchlist"
 resp = client.get("/")
 html = resp.get_data(as_text=True)
 check("nav has Browse", 'href="/browse"' in html)
-check("nav has Stream", 'href="/stream"' in html)
+check("nav has New Movies", 'href="/new-movies"' in html and 'href="/stream"' not in html)
 check("manifest linked", "/static/manifest.json" in html)
 check("sw registered", "serviceWorker" in html)
 # yts is still patched to an error payload here -> rows must ask home.js to fill them
