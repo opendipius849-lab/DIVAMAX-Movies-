@@ -67,6 +67,14 @@ for key, title, expected in [
         ("ruth-kadiri", "HER MAJESTY - A HEAVY BURDEN IS SUDDENLY PLACED ON THE CROWN", True),
         ("ruth-kadiri", "ONCE UPON A VILLAGE 3", False),
         ("sonia-uche", "THE RISING coming tomorrow", False),
+        ("vj-emmy", "Evil Corn (Bugaanga)vj Emmy", True),
+        ("vj-emmy", "KYOTALI pt2 vj Emmy", True),
+        ("vj-emmy", "13 April 2026", False),
+        ("free-films-uganda", "CAUGHT IN ACT full of love, betraY @VJ-JoshK4NigerianMovies BY VJ EMMY 2026 LATEST UGANDAN MOVIE", True),
+        ("free-films-uganda", "STIGMA EP01full episode @VJ-JoshK4NigerianMovies BY VJ EMMY 2026 LATEST UGANDAN MOVIE", False),
+        ("free-films-uganda", "VENNAl ep05", False),
+        ("free-films-uganda", "VENNA Part 5 @VJ-JoshK4NigerianMovies BY VJ EMMY 2026 LATEST UGANDAN MOVIE", False),
+        ("free-films-uganda", "\"SEX ME\" FULL SHORT MOVIE @VJ-JoshK4NigerianMovies BY VJ EMMY 2025 LATEST UGANDAN MOVIE", False),
         ("popcornflix", "Halo 4: Forward Unto Dawn | FULL MOVIE | Action, Sci Fi | Master Cheif", True)]:
     check(f"{key}: {title[:44]} -> {expected}", fc.is_full_film(title, fc._BY_KEY[key]) is expected)
 
