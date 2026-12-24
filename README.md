@@ -53,7 +53,13 @@ FREE-ONLY PLAYBACK (current behaviour — see INSTALL.txt, APP_PY_PATCH.txt)
 =======================================================================
 - /free-movies/<item> plays the Internet Archive MP4 in the DIVAMAX player,
   with the official Archive embed as a switchable, automatic backup.
-- /stream and /stream/<imdb_id> redirect to /free-movies, and
+- /new-movies lists full films from official YouTube channels and Blender
+  Studio, and plays them in YouTube's or Blender's own player. No API key is
+  needed. Each channel is checked for new films about every 3 hours while the
+  site is being visited. To add or remove a channel, edit CHANNELS in
+  services/film_channels.py; only add channels that own or license their films.
+  data/new_movies_seed.json is the starter list shown before the first check.
+- /stream and /stream/<imdb_id> now search /new-movies for the title, and
   /api/modules/play returns 410. The third-party servers and the MovieDB
   player described further down are therefore switched off.
 - /modules remains as an information-only page.

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ film.title }} — DIVAMAX{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='new_movies.css') }}">
+<section class="section film-watch">
+  <a class="back-link" href="{{ url_for('new_movies', group=film.group) }}">← {{ group_label }}</a>
+  <div class="film-player">
+    <iframe src="{{ film.embed_url }}" title="{{ film.title }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+  <h1>{{ film.title }}</h1>
+  <p class="film-credit">Posted by <a class="text-link" href="{{ film.channel_url }}" target="_blank" rel="noopener">{{ film.channel }}</a>{% if film.published %} on {{ film.published[:10] }}{% endif %}</p>
+  <p class="film-credit">Not playing? Some films are blocked in certain countries. <a class="text-link" href="{{ film.source_url }}" target="_blank" rel="noopener">Open it on {{ film.player }} ↗</a></p>
+
+  {% if more %}
+  <div class="film-section">
+    <div class="section-heading"><h2>More {{ group_label }}</h2><a class="text-link" href="{{ url_for('new_movies', group=film.group) }}">See all →</a></div>
+    <div class="film-grid">
+      {% for film in more %}{% include "_film_card.html" %}{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% if film.player == "YouTube" %}
+  <p class="film-terms">This film plays in YouTube’s own player, which may show ads and set cookies. By playing it you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>; see also the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

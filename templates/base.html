@@ -21,7 +21,7 @@
     <a href="{{ url_for('index') }}">Home</a>
     <a href="{{ url_for('browse') }}">Explore</a>
     <a href="{{ url_for('movies') }}">Movies</a>
-    <a href="{{ url_for('stream') }}">Search &amp; Stream</a>
+    <a href="{{ url_for('new_movies') }}">New Movies</a>
     <a href="{{ url_for('free_movies') }}">Free Movies</a>
     <a href="{{ url_for('modules') }}">Sources</a>
     {% if current_user.is_authenticated %}
@@ -32,7 +32,7 @@
     {% endif %}
   </nav>
   <div class="nav-actions">
-    <a class="search-link" href="{{ url_for('stream') }}" aria-label="Search">⌕</a>
+    <a class="search-link" href="{{ url_for('new_movies') }}" aria-label="Search">⌕</a>
     {% if current_user.is_authenticated %}
       {% if current_user.is_admin %}<a class="btn btn-gold btn-small admin-nav-btn" href="{{ url_for('admin') }}">⚙ Admin</a>{% endif %}
       <span class="welcome">Hi, {{ current_user.username }}</span>

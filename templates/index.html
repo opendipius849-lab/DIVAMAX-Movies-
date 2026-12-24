@@ -76,6 +76,24 @@
 </nav>
 
 <link rel="stylesheet" href="{{ url_for('static', filename='stream.css') }}">
+{% if new_films %}
+<link rel="stylesheet" href="{{ url_for('static', filename='new_movies.css') }}">
+<section class="media-row-section" aria-label="New free movies">
+  <div class="section-heading">
+    <div><span class="eyebrow">WATCH FREE, RIGHT HERE</span><h2>New free movies</h2></div>
+    <div class="row-tools">
+      <a class="text-link" href="{{ url_for('new_movies') }}">View all →</a>
+      <div class="slider-arrows">
+        <button type="button" class="slider-arrow" data-row-prev="row-new-films" aria-label="Scroll New free movies left">‹</button>
+        <button type="button" class="slider-arrow" data-row-next="row-new-films" aria-label="Scroll New free movies right">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="media-row film-row" id="row-new-films">
+    {% for film in new_films %}{% include "_film_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 {% for row in rows %}
 <section class="media-row-section" aria-label="{{ row.title }}">
   <div class="section-heading">

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if group %}{{ groups[group] }}{% else %}New Movies{% endif %} — DIVAMAX{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='new_movies.css') }}">
+<section class="page-head">
+  <span class="eyebrow">FULL FILMS, FREE TO WATCH</span>
+  <h1>New <span class="gold">Movies</span></h1>
+  <p>Full films from official channels, played right here. New ones appear as the channels post them.</p>
+</section>
+<section class="section catalog-section">
+  <form class="filter-bar" method="get" action="{{ url_for('new_movies') }}">
+    {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+    <input type="search" name="q" placeholder="Search by film, actor or channel..." value="{{ q }}" aria-label="Search new movies">
+    <button class="btn btn-gold" type="submit">Search</button>
+  </form>
+  <nav class="film-groups" aria-label="Film categories">
+    <a class="genre-chip{% if not group %} active{% endif %}" href="{{ url_for('new_movies', q=q or None) }}">All</a>
+    {% for key, label in groups.items() %}<a class="genre-chip{% if group == key %} active{% endif %}" href="{{ url_for('new_movies', group=key, q=q or None) }}">{{ label }}</a>{% endfor %}
+  </nav>
+
+  {% if q and not films %}
+  <div class="empty-state film-none">
+    <h2>We don’t have “{{ q }}”</h2>
+    <p>It isn’t among the films we’ve found on our channels. Try the <a class="text-link" href="{{ url_for('free_movies', q=q) }}">free film archive</a>, or pick something from below.</p>
+  </div>
+  {% elif films and (q or group) %}
+  <p class="film-count">{{ films|length }} film{{ '' if films|length == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</p>
+  <div class="film-grid">
+    {% for film in films %}{% include "_film_card.html" %}{% endfor %}
+  </div>
+  {% endif %}
+
+  {% for key, label, rows in sections %}
+  <div class="film-section">
+    <div class="section-heading"><h2>{{ label }}</h2><a class="text-link" href="{{ url_for('new_movies', group=key) }}">See all →</a></div>
+    <div class="film-grid">
+      {% for film in rows %}{% include "_film_card.html" %}{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <p class="film-terms">Films play in YouTube’s and Blender’s own players, which may show ads and set cookies. By playing a YouTube film you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>; see also the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
+</section>
+{% endblock %}
