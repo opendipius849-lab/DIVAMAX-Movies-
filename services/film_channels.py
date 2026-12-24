@@ -1,10 +1,11 @@
-"""New Movies: free full films from official channels, played in their own player.
+"""New Movies: free full films from selected channels, played in their own player.
 
 Two keyless sources feed this catalogue:
 
-* YouTube channels run by the people who made the films or hold the rights to
-  them. Each channel has a public feed with its latest uploads, so new films
-  show up here without anyone adding them by hand.
+* YouTube channels run by the people who made the films, hold the rights to them
+  or, for local Ugandan films, narrate them (VJs). Each channel has a public feed
+  with its latest uploads, so new films show up here without anyone adding them
+  by hand.
 * Blender Studio's PeerTube server (video.blender.org), which publishes its open
   movies through a public API.
 
@@ -45,6 +46,13 @@ CHANNELS = [
      "handle": "OfficialWakaliwood"},
     {"key": "mastermind", "name": "Mastermind Films UG", "group": "uganda",
      "handle": "mastermindfilmsug", "require": r"full movie"},
+    # Ugandan productions only. Do not add VJ channels that narrate foreign films.
+    {"key": "vj-emmy", "name": "VJ Emmy Official", "group": "uganda",
+     "handle": "vjemmyofficialugandanmovie7680", "id": "UC92KdHtST6DyopR2Qs_vC8g",
+     "require": r"vj emm"},  # every film has his name in the title; other uploads do not
+    {"key": "free-films-uganda", "name": "Free Films Uganda", "group": "uganda",
+     "handle": "freefilmsUG", "id": "UCyc2iLs9fuph8R1jSmxdnJA",
+     "exclude": r"\bpart \d|\bsex\b"},  # parts of a series, and explicit titles
 
     {"key": "omoni-oboli", "name": "Omoni Oboli TV", "group": "nollywood",
      "handle": "OmoniOboliTv", "id": "UCbvdwZvZgdl-pPyomEmaEfg"},

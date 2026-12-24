@@ -763,7 +763,7 @@ def free_movie_detail(identifier):
 
 
 # ---------------------------------------------------------------------------
-# NEW MOVIES: full films from official YouTube channels and Blender Studio's
+# NEW MOVIES: full films from selected YouTube channels and Blender Studio's
 # PeerTube server, played in their own embeds. See services/film_channels.py.
 # ---------------------------------------------------------------------------
 @app.route("/new-movies")
