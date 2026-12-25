@@ -20,6 +20,25 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
 
+  # Streamly: the separate Next.js site in ./streamly (open films + live TV).
+  # This entry only takes effect if you deploy from this blueprint. If your
+  # DIVAMAX service was created by hand, add Streamly by hand instead:
+  # New > Web Service > this repo > Root Directory "streamly",
+  # Build "npm install && npm run build", Start "npm start", Plan Free.
+  # It needs no database. NEXT_PUBLIC_SITE_URL is only needed for a custom
+  # domain; on Render the site URL is detected automatically.
+  - type: web
+    name: divamax-streamly
+    runtime: node
+    plan: free
+    rootDir: streamly
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+
 databases:
   - name: divamax-db
     plan: free

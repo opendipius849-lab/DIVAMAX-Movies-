@@ -17,6 +17,29 @@ npm run build && npm start
 
 Node 18+ (tested on Node 22).
 
+## Deploy on Render
+
+Streamly is a second web service in the same repository. `render.yaml` already
+contains it, so a blueprint sync creates it for you. If you create it by hand
+in the Render dashboard:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `streamly` |
+| Build Command | `npm install && npm run build` |
+| Start Command | `npm start` |
+| Plan | Free |
+| Health Check Path | `/` |
+
+No database and no environment variables are needed. The site works out its own
+public address from `RENDER_EXTERNAL_URL` for metadata, `sitemap.xml` and
+`robots.txt`. If you later add a custom domain, set `NEXT_PUBLIC_SITE_URL` to it
+(for example `https://streamly.example`) and redeploy so the sitemap and share
+links use the new address.
+
+This service is separate from the Flask DIVAMAX site; deploying one does not
+change the other.
+
 ## What's inside
 
 | Area | Route | Notes |
