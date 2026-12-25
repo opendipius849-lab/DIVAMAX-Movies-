@@ -236,3 +236,11 @@ content you own or are licensed to stream. Stream responsibly.
 TESTING
 ./venv/bin/python tests/test_providers.py   (42 checks)
 ./venv/bin/python tests/test_routes.py      (45 checks)
+
+STREAMLY (SEPARATE SITE IN ./streamly)
+A second, independent Next.js site that lives in the streamly/ folder: 27
+public-domain and openly licensed films streamed from the Internet Archive,
+plus a live TV browser. It shares no code or database with the Flask app.
+render.yaml declares it as a Node web service (root directory streamly, build
+"npm install && npm run build", start "npm start", Free plan). See
+streamly/README.md for details and for the by-hand Render steps.

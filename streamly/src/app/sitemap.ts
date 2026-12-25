@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { collections, movies } from "@/lib/catalog";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://streamly.example";
+  const base = SITE_URL;
   const staticRoutes = ["", "/movies", "/collections", "/channels", "/watchlist"].map((path) => ({
     url: `${base}${path}`,
     lastModified: new Date(),
