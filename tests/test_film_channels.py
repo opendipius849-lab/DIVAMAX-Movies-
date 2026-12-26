@@ -193,5 +193,12 @@ reset(offline)
 check("host down goes back to the list", client.get("/new-movies/OLDOLDOLD04").headers.get("Location") == "/new-movies")
 check("malformed id is a 404", client.get("/new-movies/nope").status_code == 404)
 
+# The catalogue checks channels in a background thread. Let it finish before
+# the process exits, otherwise it can print while Python is shutting down and
+# abort the run (exit 134) even though every check passed.
+worker = getattr(fc, "_worker", None)
+if worker is not None and worker.is_alive():
+    worker.join(timeout=20)
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)
